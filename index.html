@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SealVote | Part of Delroy Holdings</title>
+<meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--deep:#102a2a;--deeper:#081a1a;--paper:#f3f6f5;--card:#fff;--ink:#102a2a;--mute:#5a6d6b;--line:#dfe7e4;--mint:#a9e5cf;--green:#16735c;--bad:#a3271f;color-scheme:light}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:500 16px/1.6 'Manrope',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1080px;margin:0 auto;padding-left:20px;padding-right:20px}
+h1,h2{margin:0;line-height:1.08;letter-spacing:-.03em;text-wrap:balance}
+em{font-family:'Instrument Serif',Georgia,serif;font-weight:400;letter-spacing:-.01em}
+p{margin:0}
+:focus-visible{outline:3px solid #2f9d7f;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:5;background:rgba(8,26,26,.92);backdrop-filter:blur(12px);color:#fff;border-bottom:1px solid #ffffff14}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:12px;padding-bottom:12px}
+.logo{font-size:21px;font-weight:800;letter-spacing:-.05em;white-space:nowrap}
+.logo i{font-style:normal;color:var(--mint)}
+.logo span{font-size:10px;font-weight:600;letter-spacing:.24em;margin-left:3px;opacity:.75}
+nav{display:flex;gap:2px;background:#ffffff12;border-radius:99px;padding:3px}
+nav a{color:#fff;text-decoration:none;font-weight:700;font-size:13px;padding:7px 14px;border-radius:99px;transition:background .2s}
+nav a[aria-current=page]{background:var(--mint);color:var(--deeper)}
+.hero{position:relative;overflow:hidden;color:#fff;background:radial-gradient(120% 90% at 85% 20%,#1d4a45 0%,var(--deep) 45%,var(--deeper) 100%)}
+.hero canvas{position:absolute;right:-90px;top:-30px;width:340px;height:340px;opacity:.55;pointer-events:none}
+.hero .wrap{position:relative;padding-top:48px;padding-bottom:80px}
+.kicker{font-size:11px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--mint);margin-bottom:14px}
+.hero h1{font-size:clamp(36px,8.5vw,66px);font-weight:700;max-width:13ch}
+.hero em{display:block;color:var(--mint)}
+.sub{margin-top:16px;max-width:42ch;color:#c4d9d4}
+@media (min-width:760px){.hero canvas{right:20px;top:-10px;width:420px;height:420px;opacity:.85}}
+</style>
+<header class="top">
+  <div class="wrap bar">
+    <div class="logo">delroy<i>.</i><span>HOLDINGS</span></div>
+    <nav aria-label="Pages"><a href="#vote" id="nav-vote">Voter</a><a href="#admin" id="nav-admin">Admin</a></nav>
+  </div>
+</header>
+<div class="hero">
+  <canvas id="globe" width="840" height="840" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <p class="kicker" id="kicker">Secure voting · Prototype</p>
+    <h1 id="headline">Your voice, counted. <em>Your choice, private.</em></h1>
+    <p class="sub" id="sub">Verify once. Vote without your name.</p>
+  </div>
+</div>
+
+<style>
+main.wrap{position:relative;margin-top:-44px;padding-bottom:56px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+#view-vote,#view-gate{max-width:600px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;box-shadow:0 1px 2px #102a2a0a,0 18px 40px -24px #102a2a40}
+.label{display:flex;align-items:center;gap:10px;font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--green)}
+.label::after{content:"";flex:1;height:1px;background:var(--line)}
+h2{font-size:23px;font-weight:700}
+.mute{color:var(--mute);font-size:14px}
+label.field{display:grid;gap:6px;font-weight:700;font-size:13px}
+input[type=text],input[type=password],textarea{font:inherit;width:100%;border:1px solid var(--line);border-radius:12px;padding:13px 14px;background:#f9fbfa;color:var(--ink);transition:border .2s,box-shadow .2s}
+input[type=text]:focus,input[type=password]:focus,textarea:focus{border-color:var(--green);box-shadow:0 0 0 4px #16735c1f;outline:0;background:#fff}
+input:disabled,textarea:disabled{color:var(--mute)}
+button{font:inherit;font-weight:700;min-height:50px;padding:10px 22px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;transition:transform .15s,box-shadow .15s,background .2s}
+button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 8px 18px -10px #102a2a80}
+button.primary{background:var(--deep);border-color:var(--deep);color:#fff}
+button.link{border:0;min-height:36px;padding:0;background:none;color:var(--green);justify-self:center;box-shadow:none}
+button:disabled{opacity:.4;cursor:default}
+.msg{font-weight:700;font-size:14px;text-align:center}
+.msg:empty{display:none}
+</style>
+<style>
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;list-style:none;margin:0;padding:14px;background:#fff;border:1px solid var(--line);border-radius:14px;font-size:12px;font-weight:700;color:var(--mute)}
+.steps li{border-top:3px solid var(--line);padding-top:8px}
+.steps li.on{border-color:var(--green);color:var(--ink)}
+.choice{display:flex;gap:14px;align-items:center;border:1.5px solid var(--line);border-radius:14px;padding:17px;cursor:pointer;font-weight:700;overflow-wrap:anywhere;transition:border .2s,background .2s}
+.choice:hover{border-color:#9cc4b8}
+.choice:has(:checked){border-color:var(--green);background:#eaf7f2}
+.choice input{accent-color:var(--green);width:20px;height:20px;flex:none;margin:0}
+.seal{width:76px;height:76px;justify-self:center;border-radius:50%;background:#e3f5ee;display:grid;place-items:center;animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.5)}}
+#done{text-align:center}
+</style>
+<main class="wrap" id="view-vote">
+  <ol class="steps" id="steps"><li>1 · Identity</li><li>2 · Ballot</li><li>3 · Sealed</li></ol>
+  <section class="card" id="wait">
+    <p class="label">Voting status</p>
+    <h2 id="waittitle">Preparing secure keys…</h2>
+    <p class="mute" id="waittext">This takes a moment.</p>
+  </section>
+  <section class="card" id="door" hidden>
+    <p class="label">01 / Identity</p>
+    <h2>Confirm who you are</h2>
+    <label class="field">Voter ID<input type="text" id="vid" autocomplete="off" autocapitalize="characters" placeholder="DH-000"></label>
+    <label class="field">Access code<input type="text" id="vcode" inputmode="numeric" autocomplete="off" placeholder="4 digits"></label>
+    <button class="primary" id="verify">Verify identity →</button>
+    <button class="link" id="sample">Demo only: fill in a sample voter</button>
+  </section>
+  <section class="card" id="booth" hidden>
+    <p class="label">02 / Private ballot</p>
+    <h2 id="vq"></h2>
+    <p class="mute">Your name stays outside the booth.</p>
+    <div id="choices" style="display:grid;gap:10px"></div>
+    <button class="primary" id="cast">Cast sealed ballot →</button>
+    <button class="link" id="leave">Leave without voting</button>
+  </section>
+  <section class="card" id="done" hidden>
+    <div class="seal"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#16735c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg></div>
+    <h2>Your ballot is in the box.</h2>
+    <p class="mute">No name is attached to it. Results appear when the administrator closes voting.</p>
+    <button class="primary" id="next">Next voter →</button>
+  </section>
+  <p class="msg" id="vmsg" role="status"></p>
+</main>
+
+<style>
+@media (min-width:860px){#view-admin{grid-template-columns:repeat(2,minmax(0,1fr))}#view-admin>.span{grid-column:1/-1}}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{border:1px solid var(--line);border-radius:14px;padding:14px;font-size:12px;font-weight:700;color:var(--mute)}
+.stat b{display:block;font-size:34px;line-height:1.2;letter-spacing:-.04em;color:var(--ink);font-variant-numeric:tabular-nums}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.pill{background:var(--mint);border-radius:99px;padding:5px 14px;font-weight:700;font-size:12px}
+.track{height:10px;background:#e8eeec;border-radius:99px;overflow:hidden}
+.track i{display:block;height:100%;background:linear-gradient(90deg,var(--deep),#2f9d7f);border-radius:99px;transition:width .6s}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:11px 8px 11px 0;border-bottom:1px solid var(--line)}
+th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.add{display:flex;gap:8px}
+.add input{min-width:0}
+.res{display:grid;gap:6px;font-weight:700}
+.res.lead span:first-child::after{content:"Leading";margin-left:8px;font-size:10px;background:var(--mint);padding:2px 8px;border-radius:99px;text-transform:uppercase;letter-spacing:.1em}
+.hash{font:12px/1.6 ui-monospace,monospace;color:var(--mute);overflow-wrap:anywhere}
+summary{cursor:pointer;font-weight:700;padding:6px 0}
+details>*+*{margin-top:10px}
+details button{width:100%}
+ul{margin:0;padding:0;list-style:none;display:grid;gap:8px;font-size:14px}
+</style>
+<main class="wrap" id="view-gate" hidden>
+  <form class="card" id="signin">
+    <p class="label">Restricted area</p>
+    <h2>Administrator sign in</h2>
+    <p class="mute">The voter list and results are shown only after sign in.</p>
+    <label class="field">Passcode<input type="password" id="pass" autocomplete="off"></label>
+    <button class="primary" type="submit">Sign in →</button>
+    <p class="msg" id="gmsg" role="status"></p>
+  </form>
+</main>
+
+<main class="wrap" id="view-admin" hidden>
+  <section class="card span">
+    <div class="row"><h2>Election overview</h2><span class="pill" id="phase"></span></div>
+    <div class="stats">
+      <div class="stat"><b id="s-reg">0</b>Registered</div>
+      <div class="stat"><b id="s-ver">0</b>Verified</div>
+      <div class="stat"><b id="s-box">0</b>Ballots</div>
+    </div>
+    <div class="row mute"><span>Turnout</span><strong id="s-turn">0%</strong></div>
+    <div class="track"><i id="turnbar"></i></div>
+    <button class="primary" id="open">Open voting →</button>
+    <button class="primary" id="close">Close voting and count →</button>
+    <button id="reset">Start a new election</button>
+    <button class="link" id="signout">Sign out</button>
+    <p class="msg" id="amsg" role="status"></p>
+  </section>
+  <section class="card span" id="results" hidden>
+    <p class="label">Results</p>
+    <h2 id="rq"></h2>
+    <div id="bars" style="display:grid;gap:16px"></div>
+    <ul id="checks"></ul>
+    <details><summary>Shuffled anonymous ballots</summary><ul id="ballots"></ul></details>
+  </section>
+  <section class="card">
+    <p class="label">Ballot</p>
+    <h2>Question and choices</h2>
+    <label class="field">Question<input type="text" id="aq" maxlength="140"></label>
+    <label class="field">Choices, one per line<textarea id="aopts" rows="4"></textarea></label>
+    <p class="mute" id="lockbal"></p>
+  </section>
+  <section class="card">
+    <p class="label">Voter list</p>
+    <h2>Who may vote</h2>
+    <div class="add"><input type="text" id="newname" aria-label="New voter name" placeholder="Voter name" maxlength="60"><button id="add">Add</button></div>
+    <div class="tablewrap"><table><thead><tr><th>Voter ID</th><th>Name</th><th>Code</th><th>Pass</th></tr></thead><tbody id="roll"></tbody></table></div>
+    <p class="mute">The system records who collected a pass, never what they chose.</p>
+  </section>
+  <section class="card span">
+    <details id="tests">
+      <summary>Security tests</summary>
+      <button data-cheat="forge">Add a ballot with a fake stamp</button>
+      <button data-cheat="copy">Submit a ballot twice</button>
+      <button data-cheat="stuff">Corrupt registrar adds a ballot</button>
+      <p class="msg" id="tmsg" role="status"></p>
+    </details>
+  </section>
+</main>
+
+<style>
+footer{background:var(--deeper);color:#a8c2bc;font-size:13px;padding:32px 0}
+footer .tag{color:#fff;font-size:22px;margin-bottom:10px}
+</style>
+<footer><div class="wrap"><p class="tag">Building tomorrow. <em>Creating legacy.</em></p><p><strong>SealVote is part of Delroy Holdings.</strong></p><p>This page is a prototype for demonstration. Use sample details only. Everything on this page runs in this browser and resets on reload, and its admin sign in is a demo screen, not real security. The separate live pilot uses real emailed codes and a server.</p></div></footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const enc = s => new TextEncoder().encode(s);
+const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+const sha = async s => hex(await crypto.subtle.digest('SHA-256', enc(s)));
+const big = b64 => BigInt('0x' + hex(Uint8Array.from(atob(b64.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
+const ECDSA = { name: 'ECDSA', hash: 'SHA-256' };
+
+let question = 'Which project should we fund first?';
+let options = ['Community hub', 'Training programme', 'Green energy upgrade'];
+let voters = [];            // { id, name, code, verified }
+let phase = 'loading';      // loading, setup, open, closed
+const ADMIN_HASH = 'ed4f3e0677eb3612f5a2a01808d5eb969a062392e608f12051b98a8ff41f3ccc';
+let authed = false, fails = 0, lockedUntil = 0;
+let wallets = new Map();    // voters' own devices: id -> pass
+let box = [], counted = [], checks = [], holding = null, justCast = false, rsa;
+
+function modpow(b, e, m) { let r = 1n; for (b %= m; e > 0n; e >>= 1n) { if (e & 1n) r = r * b % m; b = b * b % m; } return r; }
+function inverse(a, n) {
+  let [r0, r1, t0, t1] = [n, a % n, 0n, 1n];
+  while (r1) { const q = r0 / r1; [r0, r1] = [r1, r0 - q * r1]; [t0, t1] = [t1, t0 - q * t1]; }
+  if (r0 !== 1n) throw new Error('Something went wrong. Please try again.');
+  return (t0 + n) % n;
+}
+const random = n => crypto.getRandomValues(new Uint32Array(1))[0] % n;
+async function toNumber(text) { let h = ''; for (let i = 0; i < 8; i++) h += await sha(i + ':' + text); return BigInt('0x' + h) % rsa.n; }
+
+async function newKey() {
+  const key = await crypto.subtle.generateKey({ name: 'RSA-PSS', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
+  const j = await crypto.subtle.exportKey('jwk', key.privateKey);
+  rsa = { n: big(j.n), e: big(j.e), d: big(j.d) };
+}
+// Blind signature: the registrar signs the pass without seeing it.
+async function makePass() {
+  const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify']);
+  const token = hex(await crypto.subtle.exportKey('raw', pair.publicKey));
+  const r = BigInt('0x' + hex(crypto.getRandomValues(new Uint8Array(256)))) % rsa.n;
+  const blinded = await toNumber(token) * modpow(r, rsa.e, rsa.n) % rsa.n;
+  const stamp = modpow(blinded, rsa.d, rsa.n) * inverse(r, rsa.n) % rsa.n;
+  return { pair, token, stamp, used: false };
+}
+const makeBallot = async (p, choice) => ({ token: p.token, stamp: p.stamp, choice, key: p.pair.publicKey, sig: await crypto.subtle.sign(ECDSA, p.pair.privateKey, enc(choice)) });
+const stampOk = async b => modpow(b.stamp, rsa.e, rsa.n) === await toNumber(b.token);
+const sigOk = b => crypto.subtle.verify(ECDSA, b.key, b.sig, enc(b.choice));
+const verifiedCount = () => voters.filter(v => v.verified).length;
+
+async function submit(b) {
+  if (!await stampOk(b)) return 'Rejected: the registrar never stamped this pass.';
+  if (!await sigOk(b)) return 'Rejected: the choice was altered.';
+  if (box.some(x => x.token === b.token)) return 'Rejected: this pass has already been used.';
+  if (box.length >= verifiedCount()) return 'Rejected: there is already one ballot for every verified voter.';
+  box.push(b);
+  return '';
+}
+
+function addVoter(name) {
+  const id = 'DH-' + String(voters.length + 1).padStart(3, '0');
+  voters.push({ id, name, code: String(1000 + random(9000)), verified: false });
+}
+
+async function closeVoting() {
+  const mixed = [...box];
+  for (let i = mixed.length - 1; i > 0; i--) { const j = random(i + 1); [mixed[i], mixed[j]] = [mixed[j], mixed[i]]; }
+  let prev = '0'.repeat(64);
+  counted = [];
+  for (const b of mixed) { const hash = await sha(prev + b.token + b.choice); counted.push({ ...b, prev, hash }); prev = hash; }
+  let stamps = true, chain = true; prev = '0'.repeat(64);
+  for (const b of counted) {
+    stamps = stamps && await stampOk(b) && await sigOk(b);
+    chain = chain && b.prev === prev && await sha(prev + b.token + b.choice) === b.hash;
+    prev = b.hash;
+  }
+  checks = [['Every ballot has a valid stamp and signature', stamps], ['No pass was used twice', new Set(counted.map(b => b.token)).size === counted.length],
+    ['No more ballots than verified voters', counted.length <= verifiedCount()], ['Hash chain is intact', chain]];
+  phase = 'closed'; holding = null;
+}
+
+function render() {
+  const admin = location.hash === '#admin';
+  $('view-vote').hidden = admin; $('view-gate').hidden = !admin || authed; $('view-admin').hidden = !admin || !authed;
+  $('nav-vote').toggleAttribute('aria-current', !admin); $('nav-admin').toggleAttribute('aria-current', admin);
+  (admin ? $('nav-admin') : $('nav-vote')).setAttribute('aria-current', 'page');
+  (admin ? $('nav-vote') : $('nav-admin')).removeAttribute('aria-current');
+  $('kicker').textContent = admin ? 'Election console · Prototype' : 'Secure voting · Prototype';
+  $('sub').textContent = admin ? 'Manage the ballot, the voter list and the count.' : 'Verify once. Vote without your name.';
+  const step = justCast ? 2 : holding ? 1 : 0;
+  $('steps').hidden = phase !== 'open';
+  [...$('steps').children].forEach((li, i) => li.className = i <= step ? 'on' : '');
+  const turnout = voters.length ? Math.round(box.length / voters.length * 100) : 0;
+  $('s-turn').textContent = turnout + '%'; $('turnbar').style.width = turnout + '%';
+  $('headline').innerHTML = admin ? 'Run the election. <em>Never see who chose what.</em>' : 'Your voice, counted. <em>Your choice, private.</em>';
+
+  // Voter page
+  const open = phase === 'open';
+  $('wait').hidden = open;
+  if (phase === 'setup') { $('waittitle').textContent = 'Voting has not opened yet'; $('waittext').textContent = 'The administrator is preparing the ballot.'; }
+  if (phase === 'closed') { $('waittitle').textContent = 'Voting has closed'; $('waittext').textContent = 'Thank you. The administrator holds the results.'; }
+  $('door').hidden = !open || !!holding || justCast;
+  $('booth').hidden = !open || !holding;
+  $('done').hidden = !open || !justCast;
+
+  // Admin page
+  $('phase').textContent = { loading: 'Preparing', setup: 'Setting up', open: 'Voting open', closed: 'Voting closed' }[phase];
+  $('s-reg').textContent = voters.length; $('s-ver').textContent = verifiedCount(); $('s-box').textContent = box.length;
+  $('open').hidden = phase !== 'setup'; $('close').hidden = !open; $('reset').hidden = phase === 'setup' || phase === 'loading';
+  const setup = phase === 'setup';
+  for (const id of ['aq', 'aopts', 'newname', 'add']) $(id).disabled = !setup;
+  $('lockbal').textContent = setup ? 'Changes apply when you open voting.' : 'Locked. Start a new election to change the ballot or voter list.';
+  // The voter list and results are only written into the page after sign in.
+  $('roll').innerHTML = !authed ? '' : voters.map(v => `<tr><td>${v.id}</td><td>${esc(v.name)}</td><td>${v.code}</td><td>${v.verified ? 'Issued' : '–'}</td></tr>`).join('');
+  document.querySelectorAll('[data-cheat]').forEach(x => x.disabled = !open);
+
+  $('results').hidden = !authed || phase !== 'closed';
+  if (!authed) for (const id of ['bars', 'checks', 'ballots']) $(id).innerHTML = '';
+  if (authed && phase === 'closed') {
+    $('rq').textContent = question;
+    const top = Math.max(...options.map(o => counted.filter(b => b.choice === o).length));
+    const soleLeader = options.filter(o => counted.filter(b => b.choice === o).length === top).length === 1;
+    $('bars').innerHTML = options.map(o => {
+      const n = counted.filter(b => b.choice === o).length, pct = counted.length ? Math.round(n / counted.length * 100) : 0;
+      return `<div class="res${soleLeader && n === top && n ? ' lead' : ''}"><div class="row"><span>${esc(o)}</span><span>${n} · ${pct}%</span></div><div class="track"><i style="width:${pct}%"></i></div></div>`;
+    }).join('');
+    $('checks').innerHTML = checks.map(([t, ok]) => `<li style="color:${ok ? 'inherit' : 'var(--bad)'}">${ok ? '✓' : '✗'} ${t}</li>`).join('');
+    $('ballots').innerHTML = counted.map(b => `<li><strong>${esc(b.choice)}</strong><div class="hash">pass ${b.token.slice(2, 22)}… · block ${b.hash.slice(0, 16)}…</div></li>`).join('');
+  }
+}
+
+let busy = false;
+function on(id, fn) {
+  const el = typeof id === 'string' ? $(id) : id;
+  el.addEventListener('click', async () => {
+    if (busy || phase === 'loading') return; busy = true;
+    try { await fn(el); } catch (e) { $(location.hash === '#admin' ? 'amsg' : 'vmsg').textContent = e.message; } finally { busy = false; render(); }
+  });
+}
+
+on('sample', () => {
+  const v = voters.find(v => !wallets.get(v.id)?.used);
+  if (!v) { $('vmsg').textContent = 'Every sample voter has voted.'; return; }
+  $('vid').value = v.id; $('vcode').value = v.code; $('vmsg').textContent = '';
+});
+on('verify', async () => {
+  const v = voters.find(v => v.id === $('vid').value.trim().toUpperCase() && v.code === $('vcode').value.trim());
+  if (!v) { $('vmsg').textContent = 'That voter ID and code do not match. Check both and try again.'; return; }
+  if (!wallets.has(v.id)) { wallets.set(v.id, await makePass()); v.verified = true; }
+  if (wallets.get(v.id).used) { $('vmsg').textContent = 'This voter has already voted.'; return; }
+  holding = wallets.get(v.id);
+  $('vid').value = ''; $('vcode').value = ''; $('vmsg').textContent = '';
+  $('vq').textContent = question;
+  $('choices').innerHTML = options.map(o => `<label class="choice"><input type="radio" name="c" value="${esc(o)}">${esc(o)}</label>`).join('');
+});
+on('cast', async () => {
+  const picked = document.querySelector('input[name=c]:checked');
+  if (!picked) { $('vmsg').textContent = 'Choose an option first.'; return; }
+  const problem = await submit(await makeBallot(holding, picked.value));
+  $('vmsg').textContent = problem;
+  if (!problem) { holding.used = true; holding = null; justCast = true; }
+});
+on('leave', () => { holding = null; $('vmsg').textContent = ''; });
+on('next', () => { justCast = false; });
+
+on('open', async () => {
+  const q = $('aq').value.trim();
+  const list = [...new Set($('aopts').value.split('\n').map(s => s.trim()).filter(Boolean))];
+  if (!q || list.length < 2 || list.length > 8) { $('amsg').textContent = 'Add a question and between 2 and 8 different choices.'; return; }
+  if (!voters.length) { $('amsg').textContent = 'Add at least one voter.'; return; }
+  question = q; options = list; phase = 'open'; $('amsg').textContent = 'Voting is open.';
+});
+on('close', async () => { await closeVoting(); $('amsg').textContent = 'Votes counted.'; });
+on('reset', async () => {
+  await newKey();
+  wallets = new Map(); box = []; counted = []; holding = null; justCast = false;
+  voters.forEach(v => v.verified = false);
+  phase = 'setup'; $('amsg').textContent = 'Edit the ballot and voter list, then open voting.'; $('tmsg').textContent = '';
+});
+on('add', () => {
+  const name = $('newname').value.trim();
+  if (!name) { $('amsg').textContent = 'Type a name first.'; return; }
+  addVoter(name); $('newname').value = ''; $('amsg').textContent = `${name} added to the voter list.`;
+});
+document.querySelectorAll('[data-cheat]').forEach(btn => on(btn, async () => {
+  if (!box.length) { $('tmsg').textContent = 'Cast at least one ballot first.'; return; }
+  const kind = btn.dataset.cheat;
+  let out;
+  if (kind === 'copy') out = await submit(box[0]);
+  else if (kind === 'forge') out = await submit({ ...box[0], stamp: box[0].stamp + 1n });
+  else out = await submit(await makeBallot(await makePass(), options[0]))
+    || 'This got through, because a verified voter has not voted yet. A live system must split the signing key among several officials.';
+  $('tmsg').textContent = out;
+}));
+$('signin').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!window.crypto || !crypto.subtle) { $('gmsg').textContent = 'This browser cannot run the demo.'; return; }
+  const wait = Math.ceil((lockedUntil - Date.now()) / 1000);
+  if (wait > 0) { $('gmsg').textContent = `Too many attempts. Try again in ${wait} seconds.`; return; }
+  const ok = await sha($('pass').value.trim()) === ADMIN_HASH;
+  $('pass').value = '';
+  if (ok) { authed = true; fails = 0; $('gmsg').textContent = ''; }
+  else if (++fails >= 5) { fails = 0; lockedUntil = Date.now() + 30000; $('gmsg').textContent = 'Too many attempts. Locked for 30 seconds.'; }
+  else $('gmsg').textContent = 'That passcode is not correct.';
+  render();
+});
+$('signout').addEventListener('click', () => { authed = false; $('amsg').textContent = ''; $('tmsg').textContent = ''; render(); });
+window.addEventListener('hashchange', () => { holding = null; justCast = false; $('vmsg').textContent = ''; render(); });
+
+(async () => {
+  $('aq').value = question; $('aopts').value = options.join('\n');
+  render();
+  if (!window.crypto || !crypto.subtle) { $('waittitle').textContent = 'This browser cannot run the demo'; $('waittext').textContent = 'Open it in an up-to-date browser.'; return; }
+  await newKey();
+  ['Aoife Byrne', 'Ben Okafor', 'Chloe Walsh', 'Dev Sharma', 'Ella Nolan'].forEach(addVoter);
+  for (const [i, c] of [[1, 1], [0, 0]]) {
+    const p = await makePass(); wallets.set(voters[i].id, p); voters[i].verified = true;
+    await submit(await makeBallot(p, options[c])); p.used = true;
+  }
+  phase = 'open';
+  render();
+})();
+
+// Slowly turning network globe in the header.
+(() => {
+  const c = $('globe'), g = c.getContext('2d'), N = 150, R = 360;
+  const pts = Array.from({ length: N }, (_, i) => { const y = 1 - 2 * (i + .5) / N, r = Math.sqrt(1 - y * y), a = i * 2.39996; return [Math.cos(a) * r, y, Math.sin(a) * r]; });
+  const links = [];
+  pts.forEach((p, i) => pts.forEach((q, j) => { if (j > i && Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < .36) links.push([i, j]); }));
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function draw(t) {
+    const a = t / 14000, s = Math.sin(a), k = Math.cos(a);
+    const v = pts.map(([x, y, z]) => [420 + (x * k + z * s) * R, 420 + y * R, (z * k - x * s + 1) / 2]);
+    g.clearRect(0, 0, 840, 840);
+    g.lineWidth = 1.5;
+    for (const [i, j] of links) { g.strokeStyle = `rgba(169,229,207,${.06 + .3 * (v[i][2] + v[j][2]) / 2})`; g.beginPath(); g.moveTo(v[i][0], v[i][1]); g.lineTo(v[j][0], v[j][1]); g.stroke(); }
+    for (const [x, y, d] of v) { g.fillStyle = `rgba(190,245,222,${.2 + .8 * d})`; g.beginPath(); g.arc(x, y, 2 + 3.5 * d, 0, 7); g.fill(); }
+    if (!still) requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+})();
+</script>
+<!-- DELROY VOTING V0.2 — PRESENTATION OVERLAY. -->
+<style id="delroy-presentation-v02">
+:root{--deep:#173b30;--deeper:#0d251e;--paper:#f5f6f2;--card:#fff;--ink:#172e26;--mute:#52635b;--line:#dce4dc;--mint:#e0c58d;--green:#246349;--bad:#a3271f}
+body{line-height:1.55}.wrap{max-width:1180px;padding-inline:24px}.top{background:#102d24;backdrop-filter:none;border-color:#ffffff20}.bar{min-height:76px;gap:12px}.logo{display:flex;align-items:center;gap:11px;font-size:19px;letter-spacing:-.04em}.logo .mark{display:grid;place-items:center;width:40px;height:40px;border:1px solid #d5b87985;border-radius:12px;color:#e0c58d;flex:none;margin:0;opacity:1}.logo .brandtext{display:grid;line-height:1.12;gap:4px}.logo .brandtext small{font-size:9px;letter-spacing:.18em;color:#d9e3dc;font-weight:600}nav{background:#ffffff0b;border:1px solid #ffffff20;border-radius:12px;padding:4px}nav a{border-radius:8px;padding:9px 16px;white-space:nowrap}nav a[aria-current=page]{background:#e0c58d;color:#102d24}.demo-strip{background:#f0e5c9;color:#59451e;font-size:12px;font-weight:800;text-align:center;padding:9px 16px;letter-spacing:.025em}
+.hero{background:radial-gradient(ellipse at 82% 30%,#285d46 0%,#173b30 42%,#0d251e 100%)}.hero .wrap{padding-top:49px;padding-bottom:72px}.hero h1{font-size:clamp(34px,5.2vw,58px);letter-spacing:-.045em;max-width:19ch;font-weight:800}.hero em{font-family:inherit;font-style:normal;font-weight:600;color:#e0c58d}.hero .sub{max-width:58ch;font-size:15px;line-height:1.7;color:#e0e9e3}.hero canvas{opacity:.42;right:-70px}.kicker{letter-spacing:.18em;color:#e0c58d}.hero-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px}.hero-meta span{font-size:11px;font-weight:700;border:1px solid #ffffff30;color:#f0f3ed;background:#ffffff0d;border-radius:6px;padding:6px 10px}
+main.wrap{margin-top:-28px;padding-bottom:36px;gap:18px}#view-vote,#view-gate{max-width:1180px}#view-vote>*:not(.guide),#view-gate>*:not(.guide){grid-column:1;min-width:0}.card{border-radius:16px;padding:26px;gap:17px;box-shadow:0 12px 32px -22px #142b2280}h2{font-size:clamp(21px,3vw,26px);font-weight:800;letter-spacing:-.035em}.label{font-size:10px;letter-spacing:.16em;color:#526c58}.label::after{background:#e4e9e2}input[type=text],input[type=password],textarea{border-radius:9px;background:#fafbf8;padding:14px;min-height:48px}button{border-radius:9px;min-height:48px}button.primary{background:#20523c;border-color:#20523c}button.primary:hover:not(:disabled){background:#173b30}button.link{color:#246349;text-decoration:underline;text-underline-offset:4px}.steps{padding:17px 18px;gap:14px;border-radius:13px;box-shadow:0 4px 14px #102d2408}.steps li{border-top:0;display:grid;gap:8px;font-size:12px}.steps li::before{content:"";height:4px;border-radius:5px;background:#dce4dc}.steps li.on::before{background:#ad8950}.steps li.on{color:#173b30}.choice{border-radius:10px;padding:18px}.choice:has(:checked){background:#f0f6ee;border-color:#246349;box-shadow:inset 0 0 0 1px #246349}
+.guide{background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px;display:grid;gap:18px;box-shadow:0 12px 32px -24px #142b2250}.guide h3{margin:0;font-size:17px;letter-spacing:-.025em}.guide-item{display:flex;align-items:flex-start;gap:12px}.guide-item .num{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#eef3ed;color:#246349;font-weight:800;font-size:13px;flex:none}.guide-item strong{display:block;font-size:13px}.guide-item p{font-size:12px;color:var(--mute);margin-top:3px}.guide-note{border-top:1px solid var(--line);padding-top:14px;font-size:12px;color:var(--mute)}
+.stats{gap:12px}.stat{background:#f8faf6;border-radius:12px;padding:18px 16px;font-size:12px}.stat b{font-size:clamp(25px,4vw,36px);color:#20523c}.pill{background:#e9dfc5;color:#58451e;border:1px solid #e0d2b0}.track{height:8px;background:#e8ede7}.track i{background:linear-gradient(90deg,#246349,#63977b)}.turnout-panel{display:flex;gap:17px;align-items:center;padding:15px 0}.ring{--p:0%;width:78px;height:78px;flex:none;display:grid;place-items:center;border-radius:50%;background:conic-gradient(#2c694c var(--p),#e6ece4 0)}.ring:before{content:"";grid-area:1/1;width:65px;height:65px;background:#fff;border-radius:50%}.ring strong{grid-area:1/1;z-index:1;font-size:17px;color:#20523c}.turnout-detail{flex:1;min-width:0}.turnout-detail .row{margin-bottom:8px}.actions{display:flex;gap:9px;flex-wrap:wrap}.actions button{flex:1 1 175px}.actions button.link{flex:0 1 auto;padding:0 15px}.tablewrap{border:1px solid var(--line);border-radius:10px}table{min-width:290px}th,td{padding:12px 10px}th{background:#f2f5ef;font-size:10px}td{font-variant-numeric:tabular-nums}td:last-child{color:#246349;font-weight:700}tbody tr:last-child td{border-bottom:0}details summary{color:#20523c}.res.lead span:first-child::after{background:#e9dfc5;color:#58451e}
+footer{background:#102d24;color:#c5d3c9;padding:30px 0}footer .tag{font-size:18px;font-weight:800}footer .tag em{color:#e0c58d;font-family:inherit;font-style:normal}footer p:last-child{max-width:85ch;line-height:1.7}.livepilot{padding-top:6px;padding-bottom:26px}.livepilot-card{background:#fff;border:1px solid var(--line);border-left:4px solid #ad8950;border-radius:14px;padding:24px;display:flex;gap:22px;align-items:center;justify-content:space-between;flex-wrap:wrap;box-shadow:0 12px 32px -22px #142b2280}.livepilot-card>div{flex:1 1 380px;min-width:0}.livepilot-card h2{margin:8px 0 8px}.livepilot-card p{font-size:14px;color:var(--mute);line-height:1.65}.livepilot-card .livenote{font-size:12px;margin-top:10px}@media(max-width:480px){.livepilot-card{padding:19px}}
+@media(min-width:800px){#view-vote,#view-gate{grid-template-columns:minmax(0,1.35fr) minmax(0,.8fr);align-items:start}#view-vote .guide,#view-gate .guide{grid-column:2;grid-row:1/6}#view-admin{grid-template-columns:repeat(2,minmax(0,1fr))}.hero canvas{right:25px;opacity:.65}}
+@media(max-width:799px){.guide{grid-row:auto}.hero canvas{opacity:.22}.hero .wrap{padding-top:35px;padding-bottom:61px}}
+@media(max-width:480px){.wrap{padding-inline:16px}.bar{min-height:64px;gap:5px}.logo{gap:7px;font-size:15px}.logo .mark{width:32px;height:32px;border-radius:8px}.logo .brandtext small{font-size:8px;letter-spacing:.1em}nav a{font-size:12px;padding:7px 10px}.card,.guide{padding:19px}.hero h1{font-size:35px}.stat{padding:11px 8px}.stat b{font-size:25px}.stats{gap:6px}.add{flex-wrap:wrap}.add input{flex:1 1 150px}.add button{flex:0 0 auto}.steps{padding:12px}.hero-meta{margin-top:16px}}
+</style>
+<script>
+// Presentation-only enhancement. Does not alter authentication, ballot submission or counting.
+(() => {
+  const get = id => document.getElementById(id);
+  if (document.querySelector('.demo-strip')) return;
+  if (!['view-vote','view-gate','view-admin','nav-admin','s-turn','turnbar'].every(id=>get(id))) return;
+  document.title='SealVote | Part of Delroy Holdings';
+  document.querySelector('.logo').innerHTML='<span class="mark" aria-hidden="true"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5-4 9-8 11-4-2-8-6-8-11V5z"/><path d="m8 12 3 3 5-6"/></svg></span><div class="brandtext">SealVote<small>PART OF DELROY HOLDINGS</small></div>';
+  document.querySelector('header').insertAdjacentHTML('afterend','<div class="demo-strip" role="note">PRESENTATION ENVIRONMENT · Sample data only · Not approved for live elections</div>');
+  get('sub').insertAdjacentHTML('afterend','<div class="hero-meta"><span>A Delroy Holdings product</span><span>Interactive demonstration</span><span>V0.2 · Presentation</span></div>');
+  const guide=(title,heading,items,note)=>`<aside class="guide" aria-label="${title}"><p class="label">${title}</p><h3>${heading}</h3>${items.map(([a,b],i)=>`<div class="guide-item"><span class="num">0${i+1}</span><div><strong>${a}</strong><p>${b}</p></div></div>`).join('')}<p class="guide-note">${note}</p></aside>`;
+  get('view-vote').insertAdjacentHTML('beforeend',guide('Voter experience','Three straightforward steps',[['Confirm eligibility','Use a sample voter ID and access code.'],['Make your selection','Choose an option on the demonstration ballot.'],['Submit your ballot','View confirmation and return to the voter portal.']],'This browser-only prototype simulates an identity-separated workflow. It is not a production security boundary.'));
+  get('view-gate').insertAdjacentHTML('beforeend',guide('Administration','Election Control Centre',[['Configure','Prepare the ballot and sample voter register.'],['Monitor','Track participation and close the demonstration election.'],['Review','Inspect sample results and integrity checks.']],'Demonstration only, using sample data.'));
+  get('signin').querySelector('.mute').textContent='Sign in to demonstrate election setup, voter management and results. The browser-only passcode is not production authentication.';
+  get('booth').querySelector('.mute').textContent='This demonstration separates the displayed voter identity from the ballot workflow.';
+  get('cast').textContent='Submit demo ballot →';
+  get('done').querySelector('h2').textContent='Your demo ballot has been submitted.';
+  get('done').querySelector('.mute').textContent='The demonstration records your selection. Results appear after the administrator closes voting.';
+  get('waittitle').textContent=get('waittitle').textContent.replace('Preparing secure keys','Preparing demonstration');
+  get('roll').closest('section').querySelector('.mute').textContent='Pass issuance is displayed separately from selections. Browser state is not a secure data boundary.';
+  get('tests').querySelector('summary').textContent='Demonstration integrity tests';
+  get('tests').querySelector('summary').insertAdjacentHTML('afterend','<p class="mute">These local checks illustrate selected mechanisms and known limitations; they do not establish production security.</p>');
+  const turnout=get('s-turn'), oldRow=turnout.parentElement, track=get('turnbar').parentElement;
+  const panel=document.createElement('div');panel.className='turnout-panel';
+  const ring=document.createElement('div');ring.className='ring';ring.append(turnout);
+  const detail=document.createElement('div');detail.className='turnout-detail';detail.innerHTML='<div class="row mute"><strong>Voter participation</strong><span>Demo turnout</span></div>';detail.append(track);panel.append(ring,detail);oldRow.replaceWith(panel);
+  const action=document.createElement('div');action.className='actions';get('open').before(action);['open','close','reset','signout'].forEach(id=>action.append(get(id)));
+  document.querySelector('footer').insertAdjacentHTML('beforebegin','<section class="wrap livepilot" aria-label="Live pilot"><div class="livepilot-card"><div><p class="label">Live pilot</p><h2>A working version is now running.</h2><p>This page is a demonstration with sample data. The live SealVote pilot is separate: administrators sign in with an emailed one-time code, voters receive a personal link by email, ballots carry no name, and results appear only after voting closes.</p><p class="livenote">Pilot only. Not yet independently audited and not for legally binding elections.</p></div></div></section>');
+  function updatePresentation(){
+    const admin=location.hash==='#admin';
+    get('kicker').textContent=admin?'Election Control Centre · Demo':'Voter portal · Demo';
+    get('headline').innerHTML=admin?'Election management. <em>Made straightforward.</em>':'Your voice. <em>Your choice.</em>';
+    get('sub').textContent=admin?'Configure the election, monitor participation and review demonstration results in one place.':'Explore a simple, guided voting experience using sample credentials.';
+    ring.style.setProperty('--p',turnout.textContent);
+  }
+  // Original render still owns every functional element; the wrapper only updates display copy and the ring.
+  const baseRender=render;
+  render=function(...args){const result=baseRender.apply(this,args);updatePresentation();return result;};
+  updatePresentation();
+})();
+</script>
+<!-- END DELROY VOTING V0.2 -->
+</body>
+</html>
