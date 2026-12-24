@@ -552,7 +552,7 @@ void main(){vec3 c=texture2D(tC,vU).rgb;float o=0.;for(int i=0;i<4;i++)o+=textur
       dyn.add(new T.Mesh(geo(ribbon(r.p,w,y)),rM[on?0:1]))});
     cars.visible=isR;if(!driving)setCars(0);
     const t=[];if(isV)t.push(['Stage',s.x,14,s.z]);
-    if(isR){t.push(['Residence',B.find(b=>b.t==='lodge').x,22,B.find(b=>b.t==='lodge').z],['Founders’ Square',SQ.x,10,SQ.z]);ROUTES[S.route].ch.forEach(x=>t.push([x[0],x[1],12,x[2],1]))}
+    if(isR){t.push(['State House',B.find(b=>b.t==='lodge').x,22,B.find(b=>b.t==='lodge').z],['Founders’ Square',SQ.x,10,SQ.z]);ROUTES[S.route].ch.forEach(x=>t.push([x[0],x[1],12,x[2],1]))}
     if(isR||(S.tab==='brief'&&S.role==='med'))t.push(['Hospital',hosp.x,hosp.h+8,hosp.z]);
     $('tags').replaceChildren();tags=t.map(x=>{const e=document.createElement('span');e.textContent=x[0];if(x[4])e.className='warn';$('tags').append(e);return[e,x[1],x[2],x[3]]});
     flatten(dyn);ren.shadowMap.needsUpdate=true;frame()};
