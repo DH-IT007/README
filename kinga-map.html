@@ -1379,6 +1379,11 @@ try{
   map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'top-left');map.addControl(new maplibregl.FullscreenControl(),'top-left');map.addControl(new maplibregl.ScaleControl(),'bottom-left');
   map.on('load',()=>{$('msg')?.remove();
     for(const l of map.getStyle().layers)if(l.type==='fill-extrusion'){const h=['coalesce',['get','render_height'],6];map.setPaintProperty(l.id,'fill-extrusion-color',['interpolate',['linear'],h,4,'#e2e8f0',15,'#cbd5e1',40,'#94a3b8',100,'#64748b',200,'#475569']);map.setPaintProperty(l.id,'fill-extrusion-opacity',.96)}
+    /* depth cues the map engine allows: soft contact shading, a cast shadow and a hazy horizon */
+    const ex=map.getStyle().layers.find(l=>l.type==='fill-extrusion');if(ex){const sl=ex['source-layer']?{'source-layer':ex['source-layer']}:{},zm=(a,b)=>['interpolate',['exponential',2],['zoom'],14,a,19,b];
+      map.addLayer({id:'k-shadow',type:'fill',source:ex.source,...sl,minzoom:14,paint:{'fill-color':'#0f172a','fill-opacity':.2,'fill-translate-anchor':'map','fill-translate':['interpolate',['exponential',2],['zoom'],14,['literal',[1.2,1]],19,['literal',[38,32]]]}},ex.id);
+      map.addLayer({id:'k-ao',type:'line',source:ex.source,...sl,minzoom:14,layout:{'line-join':'round'},paint:{'line-color':'#0f172a','line-opacity':.32,'line-width':zm(1.6,52),'line-blur':zm(1.4,46)}},ex.id)}
+    try{map.setSky({'sky-color':'#6f9fc6','horizon-color':'#dbe4e8','fog-color':'#dbe4e8','sky-horizon-blend':.7,'horizon-fog-blend':.6,'fog-ground-blend':.7})}catch(e){console.warn(e)}
     map.setLight({anchor:'map',position:[1.4,215,38],color:'#fff1da',intensity:.42});
     for(const k of['r','m'])map.addSource(k,{type:'geojson',data:fc([])});
     map.addLayer({id:'rl',type:'line',source:'r',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#1d4ed8','line-width':6}});
