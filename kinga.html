@@ -57,7 +57,7 @@ section{padding:18px 18px 28px;display:grid;gap:18px}section[hidden]{display:non
 <div class="big" id="score"><b id="gap">–</b><div><h2 id="gapt">Checking rooftops</h2><p class="soft" id="gaps"></p></div></div>
 <div class="row"><button class="main" id="auto">Suggest posts</button><button id="clear">Clear posts</button></div>
 <div id="pick" aria-live="polite"></div>
-<div class="opts"><h3>Stage position</h3><div class="opts" id="stages"></div>
+<div class="opts"><h3>Stage position</h3><div class="opts" id="stages"></div><div class="row"><button id="best">Find the best position</button></div><p id="bestt" class="soft" aria-live="polite" hidden></p>
 <label class="sw"><input type="checkbox" id="screens">Add 9 m screens behind and beside the stage</label></div>
 <div class="opts"><h3>Windows facing the stage</h3><div id="win" class="opts"></div><div class="row"><button id="seal">Secure nearest building</button><button id="unseal">Reset windows</button></div><p class="soft">Secured means searched, locked and checked again on the day. Counts one window per bay and floor within 400 m, above street level.</p></div>
 <div class="opts"><h3>Overlooking rooftops by direction</h3><div id="secs" class="opts"></div><p class="soft">Red has no team watching it. Blue is watched. Trees are not counted as cover.</p></div>
@@ -579,6 +579,7 @@ for(const t of['venue','route','brief'])$('t-'+t).onclick=()=>tab(t);
 $('stages').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.stage=+b.dataset.s;log('Stage moved: '+STAGES[S.stage].n);draw();goCam(false)};
 $('screens').onchange=e=>{S.screens=e.target.checked;log(S.screens?'Screens added':'Screens removed');draw()};
 $('auto').onclick=()=>{S.posts=suggest();log('Suggested posts applied');draw()};
+$('best').onclick=()=>{$('bestt').hidden=false;$('bestt').textContent='Comparing positions…';setTimeout(()=>{const x=STAGES.map((s,i)=>{let n=0,near=0;windows(i,S.screens).forEach((q,b)=>{n+=q.length;if(Math.hypot(B[b].x-s.x,B[b].z-s.z)<180)near++});const roofs=views(i,S.screens).length,walk=Math.round(Math.hypot(s.x-120,s.z)/5)*5;return{i,n,roofs,walk,score:roofs+n/60+near*2+walk/12}}).sort((a,b)=>a.score-b.score),a=x[0],b=x[1];S.stage=a.i;log('Podium compared: '+STAGES[a.i].n);draw();goCam(false);$('bestt').textContent=STAGES[a.i].n+' is best: '+a.roofs+' rooftops and '+a.n.toLocaleString('en-GB')+' windows overlook it, with a '+a.walk+' m walk from the vehicle drop. Next is '+STAGES[b.i].n.toLowerCase()+' with '+b.roofs+' and '+b.n.toLocaleString('en-GB')+'.'},30)};
 $('seal').onclick=()=>{const i=winSum().open[0];if(i==null)return;S.sealed=[...S.sealed,i];S.pick=i;log('Building windows secured');draw()};$('unseal').onclick=()=>{S.sealed=[];log('Window list reset');draw()};
 $('clear').onclick=()=>{S.posts=[];log('Posts cleared');draw()};
 $('routes').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;stopDrive();S.route=+b.dataset.r;log('Route chosen: '+ROUTES[S.route].n);draw()};
