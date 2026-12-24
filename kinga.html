@@ -59,6 +59,7 @@ section{padding:18px 18px 28px;display:grid;gap:18px}section[hidden]{display:non
 <div id="pick" aria-live="polite"></div>
 <div class="opts"><h3>Stage position</h3><div class="opts" id="stages"></div>
 <label class="sw"><input type="checkbox" id="screens">Add 9 m screens behind and beside the stage</label></div>
+<div class="opts"><h3>Windows facing the stage</h3><div id="win" class="opts"></div><div class="row"><button id="seal">Secure nearest building</button><button id="unseal">Reset windows</button></div><p class="soft">Secured means searched, locked and checked again on the day. Counts one window per bay and floor within 400 m, above street level.</p></div>
 <div class="opts"><h3>Overlooking rooftops by direction</h3><div id="secs" class="opts"></div><p class="soft">Red has no team watching it. Blue is watched. Trees are not counted as cover.</p></div>
 </section>
 <section id="p-route" hidden>
@@ -170,7 +171,7 @@ const cleanEv=e=>{const n=(v,a,b,d)=>{v=Math.round(+v);return v>=a&&v<=b?v:d};re
 const savedEv=()=>{try{return cleanEv(JSON.parse(localStorage.getItem(EVKEY))||DEF)}catch{return{...DEF}}};
 const clock=m=>{const[h,k]=S.ev.start.split(':').map(Number),t=(h*60+k+m+2880)%1440;return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')};
 /* ---------- state ---------- */
-let S={tab:'venue',stage:2,screens:false,posts:[],pick:-1,night:false,ev:savedEv(),route:1,rain:false,market:false,shut:false,role:'lead',log:[]};
+let S={tab:'venue',stage:2,screens:false,posts:[],pick:-1,night:false,sealed:[],ev:savedEv(),route:1,rain:false,market:false,shut:false,role:'lead',log:[]};
 const RANGE=800;
 const log=t=>{const d=new Date();S.log.unshift([String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),t]);S.log.length=Math.min(S.log.length,12)};
 /* ---------- sightlines ---------- */
@@ -192,6 +193,15 @@ const watched=(i,posts=S.posts)=>posts.some(p=>p===i||Math.hypot(B[p].x-B[i].x,B
 const suggest=()=>{const v=views(S.stage,S.screens),posts=[];let left=v.slice();
   while(left.length&&posts.length<S.ev.max){let best=-1,n=0;for(const c of v){const k=left.filter(i=>watched(i,[c])).length;if(k>n){n=k;best=c}}
     posts.push(best);left=left.filter(i=>!watched(i,[best]))}return posts};
+/* windows that face the stage: one sample per bay and floor on each wall within 400 m */
+const WR=400,wmemo={};
+const windows=(si,scr)=>wmemo[si+'-'+scr]??=(()=>{const s=STAGES[si],eye=[s.x,3.2,s.z],W=(scr?walls(s):[]).concat(SOLID.filter(o=>Math.hypot(o.x-s.x,o.z-s.z)<WR+80)),out=new Map();
+  SOLID.forEach(o=>{const b=B[o.o];if(/house|stadium|museum|shed/.test(b.t)||Math.hypot(o.x-s.x,o.z-s.z)>WR)return;
+    for(const[nx,nz,L,D]of[[1,0,o.d,o.w],[-1,0,o.d,o.w],[0,1,o.w,o.d],[0,-1,o.w,o.d]]){const fx=o.x+nx*(D/2+.4),fz=o.z+nz*(D/2+.4);if((s.x-fx)*nx+(s.z-fz)*nz<=0)continue;const n=Math.max(1,Math.round(L/8));
+      for(let k=0;k<n;k++){const t=((k+.5)/n-.5)*L,x=fx+Math.abs(nz)*t,z=fz+Math.abs(nx)*t;for(let y=6.4;y<o.h-1;y+=3.7)if(!W.some(q=>hit(eye,[x,y,z],q)))(out.get(o.o)||out.set(o.o,[]).get(o.o)).push([x,y,z])}}});
+  return out})();
+const bdist=i=>Math.hypot(B[i].x-STAGES[S.stage].x,B[i].z-STAGES[S.stage].z);
+const winSum=()=>{const m=windows(S.stage,S.screens);let all=0,done=0;const open=[];m.forEach((p,i)=>{all+=p.length;if(S.sealed.includes(i))done+=p.length;else open.push(i)});return{m,all,done,open:open.sort((a,b)=>bdist(a)-bdist(b)),left:all-done}};
 /* ---------- routes ---------- */
 const len=r=>r.p.slice(1).reduce((a,q,i)=>a+Math.hypot(q[0]-r.p[i][0],q[1]-r.p[i][1]),0);
 const rate=r=>{const km=len(r)/1000;let far=0;
@@ -217,10 +227,12 @@ function venue(){
   $('screens').checked=S.screens;$('clear').disabled=!S.posts.length;
   const c=DIR.map((_,k)=>{const a=v.filter(i=>dir(i)===k);return[a.length,a.filter(i=>watched(i)).length]}),m=Math.max(1,...c.map(x=>x[0]));
   $('secs').innerHTML=c.map(([a,w],k)=>`<div class="sec"><span>${DIR[k]}</span><div class="bar"><i class="r" style="width:${(a-w)/m*100}%"></i><i class="t" style="width:${w/m*100}%"></i></div><span>${w} of ${a}</span></div>`).join('');
+  {const w=winSum(),bands=[[0,180,'Under 180 m'],[180,280,'180 to 280 m'],[280,401,'280 to 400 m']].map(([a,b,n])=>{let all=0,done=0;w.m.forEach((q,i)=>{const d=bdist(i);if(d>=a&&d<b){all+=q.length;if(S.sealed.includes(i))done+=q.length}});return[n,all,done]}),mx=Math.max(1,...bands.map(x=>x[1]));
+    $('win').innerHTML='<p>'+(w.left?'<b>'+w.left.toLocaleString('en-GB')+'</b> windows in '+w.open.length+(w.open.length===1?' building':' buildings')+' not secured':'All '+w.all+' windows secured')+'</p>'+bands.map(([n,a,d])=>`<div class="sec"><span>${n}</span><div class="bar"><i class="r" style="width:${(a-d)/mx*100}%"></i><i class="t" style="width:${d/mx*100}%"></i></div><span>${d} of ${a}</span></div>`).join('');$('seal').disabled=!w.left;$('unseal').disabled=!S.sealed.length}
   const p=S.pick;
   if(p<0)$('pick').innerHTML='<p>Tap any building in the city to check it or post a team there.</p>';
   else{const b=B[p],s=STAGES[S.stage],sees=v.includes(p),has=S.posts.includes(p);
-    $('pick').innerHTML=`<h3>${has?'Team posted here':sees?(watched(p)?'Can see the podium, watched':'Can see the podium, unwatched'):'No clear view of the podium'}</h3><p class="soft">${Math.round(Math.hypot(b.x-s.x,b.z-s.z))} m ${DIR[dir(p)].toLowerCase()} of the stage, ${Math.round(b.h)} m tall</p><div><button id="post" ${!has&&S.posts.length>=S.ev.max?'disabled':''}>${has?'Remove team':S.posts.length>=S.ev.max?'All teams posted':'Post a team'}</button></div>`;
+    $('pick').innerHTML=`<h3>${has?'Team posted here':sees?(watched(p)?'Can see the podium, watched':'Can see the podium, unwatched'):'No clear view of the podium'}</h3><p class="soft">${Math.round(Math.hypot(b.x-s.x,b.z-s.z))} m ${DIR[dir(p)].toLowerCase()} of the stage, ${Math.round(b.h)} m tall</p>${(q=>q?`<p>${q} ${q===1?'window faces':'windows face'} the stage, ${S.sealed.includes(p)?'secured':'not secured'}</p>`:'')((windows(S.stage,S.screens).get(p)||[]).length)}<div class="row"><button id="post" ${!has&&S.posts.length>=S.ev.max?'disabled':''}>${has?'Remove team':S.posts.length>=S.ev.max?'All teams posted':'Post a team'}</button>${windows(S.stage,S.screens).has(p)?`<button id="sealp">${S.sealed.includes(p)?'Reopen windows':'Mark windows secured'}</button>`:''}</div>`;if($('sealp'))$('sealp').onclick=()=>{const x=S.sealed.includes(p);S.sealed=x?S.sealed.filter(i=>i!==p):[...S.sealed,p];log(x?'Windows reopened':'Building windows secured');draw()};
     $('post').onclick=()=>{S.posts=has?S.posts.filter(x=>x!==p):[...S.posts,p];log(has?'Rooftop team removed':'Rooftop team posted');draw()}}
 }
 function route(){
@@ -237,7 +249,7 @@ function parts(){
   const v=views(S.stage,S.screens),open=v.filter(i=>!watched(i)),k=ranked(),r=ROUTES[S.route],a=rate(r),alt=k.find(x=>x.i!==S.route),s=STAGES[S.stage];
   const venueP=['Rooftop teams',[`Stage: ${s.n.toLowerCase()} of Founders’ Square${S.screens?', with 9 m screens':''}`,
      ...(S.posts.length?S.posts.map((p,i)=>`Team ${i+1}: ${Math.round(B[p].h)} m building, ${Math.round(Math.hypot(B[p].x-s.x,B[p].z-s.z))} m ${DIR[dir(p)].toLowerCase()} of the stage`):['No teams posted yet']),
-     open.length?`${open.length} overlooking rooftops still unwatched. Resolve before the event.`:'Every overlooking rooftop is watched']];
+     open.length?`${open.length} overlooking rooftops still unwatched. Resolve before the event.`:'Every overlooking rooftop is watched',(w=>w.left?`${w.left} windows in ${w.open.length} buildings not secured`:'Windows facing the stage secured; recheck on the day')(winSum())]];
   const routeP=['Motorcade',[`Main route: ${r.n}, ${a.km.toFixed(1)} km`,`Alternate: ${ROUTES[alt.i].n}`,`Hold extra cover at ${r.ch.map(c=>c[0]).join(' and ')}`,
      ...(S.rain?['Heavy rain: check standing water before departure']:[]),...(S.shut?['North Bridge is closed']:[]),'Drop at the west gate of Founders’ Square']];
   const medP=['Medical',['Receiving hospital: Sereti General',`${(Math.hypot(hosp.x-s.x,hosp.z-s.z)/1000).toFixed(1)} km from the stage in a straight line`,'Ambulance waits at the north gate, engine crew aboard','Confirm blood stock and theatre availability before doors open']];
@@ -253,6 +265,7 @@ function brief(){
 const HOLD=[24000,20000,16000];
 function findings(){const f=[],add=(s,t,d,go)=>f.push({s,t,d,go}),v=views(S.stage,S.screens),open=v.filter(i=>!watched(i)).length,k=ranked(),all=ROUTES.map(rate),r=ROUTES[S.route],h=+S.ev.start.slice(0,2);
   if(open)add('fix',open+(open===1?' rooftop overlooks':' rooftops overlook')+' the stage with no team watching','Post more teams, move the stage or add screens.',['venue','Go to rooftops']);else add('ok','Every overlooking rooftop is watched');
+  {const w=winSum(),n=w.open.filter(i=>bdist(i)<180).length;if(w.left)add('fix',w.left.toLocaleString('en-GB')+' windows facing the stage are not secured','In '+w.open.length+' buildings'+(n?', '+n+' of them under 180 m away':'')+'. Agree searches and locked floors with each building manager.',['venue','Go to windows']);else add('ok','Windows facing the stage are secured')}
   if(S.posts.length>S.ev.max)add('fix',S.posts.length+' teams posted but only '+S.ev.max+' available','Remove '+(S.posts.length-S.ev.max)+' or find more people.',['venue','Go to rooftops']);else add('ok','Enough teams for the posts chosen');
   if(!S.screens){const n=views(S.stage,true).length;if(n<v.length)add('check','Screens would cut overlooking rooftops from '+v.length+' to '+n,'You have not added them yet.',['venue','Add screens',()=>{S.screens=true;log('Screens added')}])}else add('ok','Stage screens are in place');
   if(k[0].i!==S.route)add('check',ROUTES[k[0].i].n+' scores safer than '+r.n,'Risk '+k[0].total+' against '+all[S.route].total+' on the demo scale.',['route','Compare routes']);else add('ok','You are on the lowest-risk route');
@@ -441,9 +454,11 @@ function init3d(){
   const geo=v=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));return g};
   paint=()=>{theme();sc.remove(dyn);dyn.traverse(o=>o.geometry&&!o.userData.keep&&o.geometry.dispose());dyn=new T.Group();sc.add(dyn);
     const s=STAGES[S.stage],v=new Set(views(S.stage,S.screens)),isR=S.tab==='route'||(S.tab==='brief'&&S.role==='route'),isV=S.tab==='venue'||(S.tab==='brief'&&(S.role==='venue'||S.role==='lead'));
-    const red=lin(C.red),ok=lin(C.ok),pts=[],mark=B.map((b,i)=>{if(!isV)return null;const f=v.has(i)?(watched(i)?ok:red):S.posts.includes(i)?ok:null;if(f===red)pts.push(s.x,3.2,s.z,b.x,b.h+1.5,b.z);return f}),MIX=[.03,.62,.07];
+    const WP3=[];const red=lin(C.red),ok=lin(C.ok),pts=[],mark=B.map((b,i)=>{if(!isV)return null;const f=v.has(i)?(watched(i)?ok:red):S.posts.includes(i)?ok:null;if(f===red)pts.push(s.x,3.2,s.z,b.x,b.h+1.5,b.z);return f}),MIX=[.03,.62,.07];
     for(const[g,a,c]of LIVE){const out=a.array;out.set(c);for(let i=0;i<g.o.length;i++){const f=g.o[i]>=0&&mark[g.o[i]];if(f){const t=MIX[g.k[i]],j=i*3;out[j]+=(f.r-out[j])*t;out[j+1]+=(f.g-out[j+1])*t;out[j+2]+=(f.b-out[j+2])*t}}a.needsUpdate=true}
     if(isV){const L=[[],[]];mark.forEach((f,i)=>{if(!f)return;const b=B[i],w=b.rw/2+1,d=b.rd/2+1,y=b.h+1.4,p=[[b.x-w,b.z-d],[b.x+w,b.z-d],[b.x+w,b.z+d],[b.x-w,b.z+d]];for(let k=0;k<4;k++){const a=p[k],e=p[(k+1)%4];L[f===red?0:1].push(a[0],y,a[1],e[0],y,e[1])}});L.forEach((q,k)=>q.length&&dyn.add(new T.LineSegments(geo(q),new T.LineBasicMaterial({toneMapped:false,color:k?ok:red}))))}
+    if(isV)winSum().m.forEach((q,i)=>{const v=S.sealed.includes(i)?1:0;for(const p of q)(WP3[v]??=[]).push(...p)});
+    if(isV)WP3.forEach((q,k)=>{if(!q)return;const o=new T.Points(geo(q),new T.PointsMaterial({color:k?ok:red,size:2.3,sizeAttenuation:true,toneMapped:false}));dyn.add(o)});
     if(isV&&S.pick>=0){const b=B[S.pick],e=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(b.w+6,b.h+8,b.d+6)),new T.LineBasicMaterial({color:lin(C.car)}));e.position.set(b.x,b.h/2+3,b.z);dyn.add(e)}
     {const k=isV?720:1350;sun.target.position.set(isV?s.x:0,0,isV?s.z:-60);sun.position.set(sun.target.position.x-1000,1050,sun.target.position.z+620);Object.assign(sun.shadow.camera,{left:-k,right:k,top:k,bottom:-k,near:100,far:3600});sun.shadow.camera.updateProjectionMatrix()}
     if(isV){const L=[],cc=['#c8452f','#f1efe6','#0f6b70','#e0aa35','#2d3f6b','#7b4a9a','#3f7d4f'].map(lin);let q=7;const rr=()=>(q=q*16807%2147483647)/2147483647;for(let n=0;n<1500;n++){const a=15+rr()*88,b=(rr()-.5)*150,x=s.x+s.f[0]*a+s.f[1]*b,z=s.z+s.f[1]*a+s.f[0]*b;if(Math.abs(x-SQ.x)>98||Math.abs(z-SQ.z)>94||(x>308&&z>56))continue;L.push([x,.72,z,.5,1.44,.36,cc[Math.floor(rr()*7)],0])}
@@ -498,6 +513,7 @@ for(const t of['venue','route','brief'])$('t-'+t).onclick=()=>tab(t);
 $('stages').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.stage=+b.dataset.s;log('Stage moved: '+STAGES[S.stage].n);draw();goCam(false)};
 $('screens').onchange=e=>{S.screens=e.target.checked;log(S.screens?'Screens added':'Screens removed');draw()};
 $('auto').onclick=()=>{S.posts=suggest();log('Suggested posts applied');draw()};
+$('seal').onclick=()=>{const i=winSum().open[0];if(i==null)return;S.sealed=[...S.sealed,i];S.pick=i;log('Building windows secured');draw()};$('unseal').onclick=()=>{S.sealed=[];log('Window list reset');draw()};
 $('clear').onclick=()=>{S.posts=[];log('Posts cleared');draw()};
 $('routes').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;stopDrive();S.route=+b.dataset.r;log('Route chosen: '+ROUTES[S.route].n);draw()};
 for(const[c,n]of[['rain','Heavy rain'],['market','Market day'],['shut','North Bridge closure']])$(c).onchange=e=>{stopDrive();S[c]=e.target.checked;S.route=ranked()[0].i;log(n+(S[c]?' added':' removed'));draw()};

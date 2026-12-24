@@ -60,6 +60,7 @@ section{padding:18px 18px 28px;display:grid;gap:18px}section[hidden]{display:non
 <div class="opts"><h3>Stage position</h3><div class="opts" id="stages"></div>
 <label class="sw"><input type="checkbox" id="screens">Add 6 m screens behind and beside the stage</label>
 <label class="sw"><input type="checkbox" id="maize" checked>Maize is standing (before harvest)</label></div>
+<div class="opts"><h3>Windows facing the stage</h3><div id="win" class="opts"></div><div class="row"><button id="seal">Secure nearest building</button><button id="unseal">Reset windows</button></div><p class="soft">Secured means searched, locked and checked again on the day. Counts one window per bay and floor within 400 m, above street level.</p></div>
 <div class="opts"><h3>Cover that needs watching</h3><div id="secs" class="opts"></div><p class="soft">Red has no patrol nearby. Blue is watched. Hills, buildings and standing maize block the view; single trees are not counted.</p></div>
 </section>
 <section id="p-route" hidden>
@@ -168,6 +169,8 @@ const views=(si,scr)=>memo[si+'-'+scr+'-'+S.maize]??=(()=>{const s=STAGES[si],W=
   CELL.forEach((c,i)=>{const d=Math.hypot(c.x-s.x,c.z-s.z);if(d<70||d>RANGE||kind(c,s)<0)return;if(clear(s,c,W))out.push(i)});return out})();
 const watched=(i,posts=S.posts)=>posts.some(p=>Math.hypot(CELL[p].x-CELL[i].x,CELL[p].z-CELL[i].z)<=S.ev.watch);
 const suggest=()=>{const v=views(S.stage,S.screens),posts=[];let left=v.slice();while(left.length&&posts.length<S.ev.max){let best=-1,n=0;for(const c of v){const k=left.filter(i=>watched(i,[c])).length;if(k>n){n=k;best=c}}posts.push(best);left=left.filter(i=>!watched(i,[best]))}return posts};
+/* buildings within 300 m whose doors or windows have a view of the stage */
+const rooms=()=>{const s=STAGES[S.stage],W=(S.screens?walls(s):[]).concat(SOLID.filter(o=>Math.hypot(o.x-s.x,o.z-s.z)<340));return SOLID.filter(o=>{const L=Math.hypot(o.x-s.x,o.z-s.z);if(L>300||L<1)return false;const k=Math.min(o.w/2/Math.max(.01,Math.abs(s.x-o.x)/L),o.d/2/Math.max(.01,Math.abs(s.z-o.z)/L))+.6,x=o.x+(s.x-o.x)/L*k,z=o.z+(s.z-o.z)/L*k;return clear(s,{x,z,y:ht(x,z)},W)}).map(o=>o.o)};
 /* ---------- routes and evacuation ---------- */
 const len=r=>r.p.slice(1).reduce((a,q,i)=>a+Math.hypot(q[0]-r.p[i][0],q[1]-r.p[i][1]),0);
 const rate=(r,i)=>{const km=len(r)/1000,w=[];let shut='';
@@ -211,7 +214,7 @@ function route(){
 function parts(){
   const v=views(S.stage,S.screens),open=v.filter(i=>!watched(i)),k=ranked(),r=ROUTES[S.route],a=rate(r,S.route),alt=k.find(x=>x.i!==S.route),s=STAGES[S.stage],e=evac();
   const P=['Patrols',[`Stage: ${s.n.toLowerCase()}${S.screens?', with 6 m screens':''}`,...(S.posts.length?S.posts.map((p,i)=>{const q=kind(CELL[p],s);return`Patrol ${i+1}: ${q<0?'open ground':KIND[q].toLowerCase()}, ${far(p)} m ${DIR[dir(p)].toLowerCase()} of the stage`}):['No patrols sent yet']),
-     ha(open.length)?`${ha(open.length)} ha with cover still unwatched. Resolve before the event.`:'All ground with cover and a view is watched',S.maize?'Maize is standing: walk the field edges at first light':'Maize is harvested: fields are open ground']];
+     ha(open.length)?`${ha(open.length)} ha with cover still unwatched. Resolve before the event.`:'All ground with cover and a view is watched',S.maize?'Maize is standing: walk the field edges at first light':'Maize is harvested: fields are open ground',(n=>n?`${n} buildings within 300 m have a view: search rooms, close windows and doors`:'No building within 300 m has a clear view')(rooms().length)]];
   const Q=['Way in',[`${r.n}: last ${a.km.toFixed(1)} km, about ${a.min} minutes`,alt?`Alternate: ${ROUTES[alt.i].n.toLowerCase()}`:'No alternate today. One way in and out',`Hold cover at ${r.ch.map(c=>c[0].toLowerCase()).join(' and ')}`]];
   const M=['Medical',['First aid at the village clinic, open all day',`Hospital 64 km away: ${hm(e.road)} by road, ${e.air?hm(e.air)+' by air':'helicopter grounded'}`,'Landing site marked, watered against dust and kept clear of cattle']];
   const C=['Communications',['Radio is the main channel. Phone signal is patchy and drops behind the ridge','Relay radio on the high ground north of the school','Maps and this plan saved offline on every team device']];
@@ -234,6 +237,7 @@ function findings(){const f=[],add=(s,t,d,go)=>f.push({s,t,d,go}),v=views(S.stag
   if(S.route===0&&!S.rain)add('check','Heavy rain would flood the river drift','Check river levels the day before and that morning.',['route','See the ways in']);
   if(!e.air)add('fix','Hospital is '+hm(e.road)+' away and the helicopter is grounded','Bring a surgical team or postpone.',['route','See medical times']);else if(e.road>60)add('check','The helicopter is the only way to reach hospital within the hour','By road it takes '+hm(e.road)+'.',['route','See medical times']);
   if(todo.length)add('fix',todo.length+(todo.length===1?' community task':' community tasks')+' not done',todo.map(x=>x.split(':')[0]).join(', ')+'.',['brief','Open the checklist',()=>{S.role='lead'}]);else add('ok','Community liaison is complete');
+  {const n=rooms().length;if(n)add('check',n+(n===1?' building':' buildings')+' within 300 m with a view of the stage','Search rooms, close windows and doors, and agree with each owner who stays inside.',['venue','See the area']);else add('ok','No building within 300 m has a clear view of the stage')}
   if(S.maize)add('check','Maize is standing and can hide a person','Walk the field edges at first light, or ask if fields can be cut early.',['venue','See the fields']);
   if(S.ev.crowd>HOLD[S.stage])add('fix','Crowd of '+S.ev.crowd.toLocaleString('en-GB')+' is above the '+HOLD[S.stage].toLocaleString('en-GB')+' set for this stage position','Demo limit. Move the stage or cap entry.',['venue','Change the stage']);else add('ok','Crowd fits the demo limit for this stage position');
   if(h>=16||h<7)add('check','Part of this event is in the dark','There is no street lighting. Plan lights, and check what patrols can see.');
