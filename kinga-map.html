@@ -40,7 +40,7 @@ section{padding:18px 18px 28px;display:grid;gap:18px}section[hidden]{display:non
 #grip{display:none}
 @media(max-width:760px){#side{left:0;right:0;bottom:0;top:auto;width:auto;height:44vh;height:44dvh;border-radius:22px 22px 0 0;padding-bottom:env(safe-area-inset-bottom)}.tall #side{height:80vh;height:80dvh}.peek #side{height:286px;overflow:hidden}
  #grip{display:block;width:100%;min-height:26px;border:0;padding:0}#grip::before{content:"";display:block;width:42px;height:4px;border-radius:2px;background:#64748b;margin:auto}nav{grid-template-columns:repeat(3,1fr);padding-top:0}#hide,#show{display:none!important}.closed #side{display:block}
- #cams{bottom:calc(44dvh + 10px)}.peek #cams{bottom:296px}.tall #cams{display:none}section{padding-top:14px}#north,#scale,#full{display:none}#top{left:10px;top:10px;max-width:calc(100vw - 20px)}}
+ #cams{bottom:calc(44dvh + 10px)}.peek #cams{bottom:296px}.tall #cams{display:none}section{padding-top:14px}#north,#scale,#full,#zin,#zout{display:none}#top{left:10px;top:10px;max-width:calc(100vw - 20px)}}
 @media(max-width:380px){#top{padding-left:10px}#top h1{margin-right:6px}#top a{padding-inline:10px}#top svg{margin-right:7px}}
 </style>
 <style>
@@ -70,7 +70,18 @@ section{padding:18px 18px 28px;display:grid;gap:18px}section[hidden]{display:non
 <div id="out" aria-live="polite"></div>
 <p class="soft">Looks at arrival routes, podium placement, emergency care, access and nearby buildings. The dashed green line is the way to hospital. Sightlines from real windows and roofs are left out of this public page; try them on the invented city and village.</p>
 <p class="soft">Searches and pins are sent to OpenStreetMap-based services (Nominatim, OpenFreeMap and OSRM). Do not enter confidential locations.</p>
-</section></div>
+<div class="row"><button type="button" id="fb-open">Give feedback</button></div></section></div>
+<style>dialog{border:1px solid var(--line);border-radius:22px;background:#0f172a;color:var(--ink);padding:0;width:min(520px,calc(100vw - 24px));max-height:min(88vh,760px);overflow-y:auto;box-shadow:0 20px 60px #0f172a}dialog::backdrop{background:#0f172ab3}
+dialog form,dialog>div{padding:22px;display:grid;gap:16px}dialog h2{font-size:24px}dialog label.f{display:grid;gap:5px;font-size:14px;color:var(--soft)}dialog input{font:inherit;font-size:16px;color:var(--ink);min-height:46px;width:100%;border-radius:12px;border:1px solid #ffffff38;background:#1e293b;padding:8px 14px}</style><dialog id="fb" aria-labelledby="fbh"><form id="fbf"><h2 id="fbh">What did we get wrong?</h2>
+<label class="f">Your work<select id="fb-role"><option value="">Choose one</option><option>Close protection</option><option>Event security</option><option>Hotel, mine or company security</option><option>Police or government</option><option>Event organiser</option><option>Other</option></select></label>
+<fieldset><legend>Would this help you plan?</legend><div class="row"><label class="ch"><input type="radio" name="fb-help" value="Yes"><span>Yes</span></label><label class="ch"><input type="radio" name="fb-help" value="Partly"><span>Partly</span></label><label class="ch"><input type="radio" name="fb-help" value="No"><span>No</span></label></div></fieldset>
+<label class="f">What is wrong or unrealistic?<textarea id="fb-wrong" rows="3" maxlength="900"></textarea></label>
+<label class="f">What is missing?<textarea id="fb-miss" rows="3" maxlength="900"></textarea></label>
+<label class="f">Would you try it at one event? What would you expect to pay?<textarea id="fb-pay" rows="2" maxlength="400"></textarea></label>
+<label class="f">Your name and contact, if you want a reply<input id="fb-who" maxlength="120"></label>
+<p class="soft">Nothing is sent until you choose how. Leave out client names and real events.</p><p id="fb-msg" aria-live="polite" hidden></p>
+<div class="row"><button class="main" id="fb-share">Share</button><button type="button" id="fb-mail">Email it</button><button type="button" id="fb-copy">Copy</button><button type="button" id="fb-close">Close</button></div></form></dialog>
+<style>fieldset{border:0;padding:0;margin:0}legend{font-size:14px;color:var(--soft);padding:0 0 6px}#fbf textarea,#fbf select{font:inherit;font-size:16px;color:var(--ink);width:100%;border-radius:12px;border:1px solid #ffffff38;background:#1e293b;padding:10px 14px;min-height:46px;resize:vertical}#fbf .ch{position:relative}#fbf .ch input{position:absolute;opacity:0;inset:0;width:100%;height:100%;min-height:0;cursor:pointer}#fbf .ch span{display:block;border:1px solid #ffffff38;border-radius:22px;padding:10px 16px}#fbf .ch input:checked+span{background:#3b82f6;border-color:#3b82f6;color:#0f172a;font-weight:600}#fbf .ch input:focus-visible+span{outline:2px solid #93c5fd;outline-offset:2px}</style>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>var KVT = (() => {
   var __defProp = Object.defineProperty;
@@ -1325,6 +1336,14 @@ const fly=(c,z)=>{if(map)map.flyTo({padding:pad(),center:c,zoom:z,pitch:58,beari
 $('places').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.p){const p=P[b.dataset.p];return fly([p[1],p[2]],p[3])}if(b.id==='undo')pts.pop();else{on=!on;pts=[];b.setAttribute('aria-pressed',on);$('undo').hidden=!on;if(map)map.getCanvas().style.cursor=on?'crosshair':''}show()};
 /* panel */
 const sheet=n=>{bd.remove('peek','tall');if(n)bd.add(n)};$('grip').onclick=()=>sheet(bd.contains('peek')?'':bd.contains('tall')?'peek':'tall');$('hide').onclick=()=>bd.add('closed');$('show').onclick=()=>bd.remove('closed');$('prt').onclick=()=>window.print();
+/* feedback: written here, sent only by the person */
+{const F=i=>document.getElementById('fb-'+i),D=document.getElementById('fb'),PAGE=document.title,note=t=>{F('msg').hidden=false;F('msg').textContent=t};
+const text=()=>{const L=[['Page',PAGE],['Work',F('role').value],['Would it help',document.querySelector('[name=fb-help]:checked')?.value],['Wrong or unrealistic',F('wrong').value],['Missing',F('miss').value],['Trial and price',F('pay').value],['From',F('who').value]].filter(x=>x[1]&&x[1].trim());return L.length<2?'':'Kinga feedback\n\n'+L.map(x=>x[0]+': '+x[1].trim()).join('\n\n')};
+const need=()=>{const t=text();if(!t)note('Fill in at least one answer first.');return t};
+const copy=async t=>{try{await navigator.clipboard.writeText(t);note('Copied. Paste it into WhatsApp or an email.')}catch{note('Copying was blocked. Use Email it instead.')}};
+document.getElementById('fb-open').onclick=()=>{F('msg').hidden=true;D.showModal()};F('close').onclick=()=>D.close();D.addEventListener('click',e=>{if(e.target===D)D.close()});
+document.getElementById('fbf').onsubmit=async e=>{e.preventDefault();const t=need();if(!t)return;if(navigator.share)try{await navigator.share({text:t});note('Thank you. That helps us improve Kinga.')}catch(x){if(x.name!=='AbortError')copy(t)}else copy(t)};
+F('copy').onclick=()=>{const t=need();if(t)copy(t)};F('mail').onclick=()=>{const t=need();if(t){location.href='mailto:info@delroyholdings.net?subject='+encodeURIComponent('Kinga feedback')+'&body='+encodeURIComponent(t);note('Your email app should open. If it does not, use Copy and send to info@delroyholdings.net.')}}}
 /* choosing a place */
 const clearOut=()=>{run++;$('out').replaceChildren();$('prt').hidden=true;marks.forEach(m=>m.remove());marks=[];if(ready)for(const k of['r','arr','alt'])map.getSource(k).setData(fc([]))};
 let org=null,orgM=null,wantOrg=false;$('from').onchange=()=>{const p=$('from').value==='pin';wantOrg=p;$('fromt').hidden=!p;$('fromt').textContent=p?(org?'Start point set. Tap the map again to move it.':'Tap the map where the journey starts.'):'';if(!p){org=null;orgM?.remove()}};
