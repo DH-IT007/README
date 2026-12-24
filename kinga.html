@@ -32,7 +32,8 @@ header h1{font-size:26px;line-height:1.1}header p{font-size:14px;color:#d3e8e8}
 #cams button{font-size:14px;padding:6px 12px}#cams [aria-pressed=true]{background:var(--teal);color:var(--on)}
 @media(min-width:940px){html,body{height:100%}body{display:flex;flex-direction:column}#app{flex:1;min-height:0;grid-template-columns:minmax(0,1fr) 420px}#view{height:auto}#side{overflow-y:auto}}
 </style>
-<header><h1>Kinga</h1><p>Founders’ Day address in Sereti, an invented Southern African capital. All data is made up.</p></header>
+<style>#place{margin-left:auto;display:flex;border:1px solid #7fb4b7;border-radius:8px;overflow:hidden;align-self:center}#place a{color:#fff;text-decoration:none;font-weight:600;min-height:44px;padding:9px 16px}#place [aria-current]{background:#fff;color:#0b4f55}@media(max-width:600px){#place{margin:6px 0 0;width:100%}#place a{flex:1;text-align:center}}</style>
+<header><h1>Kinga</h1><p>Founders’ Day address in Sereti, an invented Southern African capital. All data is made up.</p><div id="place" aria-label="Setting"><a href="kinga.html" aria-current="page">City</a><a href="kinga-village.html">Village</a></div></header>
 <div id="app">
 <div id="view"><div id="msg">Loading the 3D city…</div><div id="tags"></div>
 <div id="cams"><button id="cam-city" aria-pressed="true">Overview</button><button id="cam-eye" aria-pressed="false">From the podium</button><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div></div>
