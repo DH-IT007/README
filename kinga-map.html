@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kinga real map</title>
+<meta name="claude:search" content="Full-screen 3D map of real Southern African cities drawn from OpenStreetMap, with place shortcuts, tilt, terrain-free building heights and a distance measuring tool.">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#1c1d1b;--soft:#5d615c;--line:#d5d6d1;--teal:#1d5fa6;--on:#fff;--red:#c8321a;--wash:#eeeeea;--pad:0px}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}body{margin:0;background:#c9d6dc;color:var(--ink);font:15px/1.45 Overpass,Arial,sans-serif;overflow:hidden}
+h1,h2,h3,p,ul,ol{margin:0;padding:0}h2{font-size:18px;line-height:1.25;font-weight:700}h3{font-size:15px;font-weight:700}
+button,select{font:inherit;color:inherit;min-height:44px;border-radius:2px;border:1px solid #a9aca6;background:var(--bg);padding:7px 12px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}:focus-visible{outline:2px solid #1d5fa6;outline-offset:1px}
+.main{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:600}.soft{color:var(--soft);font-size:14px}
+#view{position:fixed;inset:0;overflow:hidden}#view canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#msg{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center}
+#tags span{position:absolute;left:0;top:0;background:#fff;font-size:13px;font-weight:600;line-height:1;padding:5px 6px 3px;white-space:nowrap;pointer-events:none;box-shadow:0 1px 2px #0005}#tags .warn{background:var(--red);color:#fff}
+#top{position:fixed;left:12px;top:12px;background:#fff;box-shadow:0 1px 3px #0004;display:flex;flex-wrap:wrap;align-items:stretch;max-width:calc(100vw - 24px)}
+#top h1{font-size:18px;padding:12px 14px 8px;font-weight:800}#top a{color:inherit;text-decoration:none;padding:12px 12px 8px;min-height:44px;border-left:1px solid var(--line)}#top [aria-current]{box-shadow:inset 0 -3px var(--ink);font-weight:700}
+#top p{width:0;min-width:100%;border-top:1px solid var(--line);padding:6px 14px 4px;font-size:13px;color:var(--soft)}
+#cams{position:fixed;left:12px;bottom:12px;display:flex;gap:4px;flex-wrap:wrap;align-items:flex-end}#cams button{border:0;box-shadow:0 1px 3px #0004;font-size:14px;min-width:44px}#cams [aria-pressed=true]{background:var(--ink);color:#fff}
+#scale{font-size:13px;line-height:1;color:#fff;text-shadow:0 0 3px #000,0 0 2px #000;padding:0 0 4px 8px}#scale i{display:block;height:6px;border:2px solid #fff;border-top:0;margin-top:3px;filter:drop-shadow(0 0 1px #000)}
+#north{width:44px;height:44px;background:#fff;box-shadow:0 1px 3px #0004;border-radius:50%}
+#side{position:fixed;right:12px;top:12px;bottom:12px;width:368px;background:#fff;box-shadow:0 1px 4px #0005;overflow-y:auto;overscroll-behavior:contain}
+nav{display:grid;grid-template-columns:repeat(3,1fr) 64px;position:sticky;top:0;background:#fff;z-index:2;border-bottom:1px solid var(--line)}
+nav button{border:0;min-height:46px;padding:9px 4px 5px;color:var(--soft)}nav [aria-selected=true]{color:var(--ink);font-weight:700;box-shadow:inset 0 -3px var(--ink)}#hide{border-left:1px solid var(--line);font-size:14px}
+#show{position:fixed;right:12px;top:12px;border:0;box-shadow:0 1px 3px #0004;display:none}.closed #side{display:none}.closed #show{display:block}
+section{padding:16px 16px 28px;display:grid;gap:16px}section[hidden]{display:none}
+.big{display:flex;gap:12px;align-items:center}.big b{flex:none;font-size:50px;line-height:1;padding-top:8px;font-weight:700;color:var(--red);font-variant-numeric:tabular-nums}.big.ok b{color:var(--teal)}
+.opts{display:grid;gap:8px}#stages,#routes{gap:0;border-top:1px solid var(--line)}
+#stages button,#routes button{display:grid;grid-template-columns:1fr auto;gap:0 12px;text-align:left;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 8px 8px 12px}
+.opts button small{grid-column:1/-1;font-size:14px;color:var(--soft)}#stages [aria-pressed=true],#routes [aria-pressed=true]{background:var(--wash);box-shadow:inset 3px 0 var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px}label.sw{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}label.sw input{width:20px;height:20px;accent-color:#1c1d1b;flex:none}
+.sec{display:grid;grid-template-columns:104px 1fr 88px;gap:10px;align-items:center;font-size:14px}.bar{height:9px;display:flex;background:#e2e3de}.bar i{display:block;height:100%}.r{background:var(--red)}.t{background:var(--teal)}
+#pick{border-left:3px solid var(--ink);padding:2px 0 2px 12px;display:grid;gap:6px}
+.why{list-style:none;font-size:14px}.why li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:6px 0 4px}
+#brief{display:grid;gap:16px}#brief ul{padding-left:18px;display:grid;gap:3px}.hide{border-top:1px solid var(--line);padding-top:10px;color:var(--soft);font-size:14px}
+#log{list-style:none;font-size:14px}#log li{display:grid;grid-template-columns:52px 1fr}select{width:100%}
+#grip{display:none}
+@media(max-width:760px){#side{left:0;right:0;bottom:0;top:auto;width:auto;height:44vh;height:44dvh;padding-bottom:env(safe-area-inset-bottom)}.tall #side{height:84vh;height:84dvh}.peek #side{height:150px;overflow:hidden}
+ #grip{display:block;width:100%;min-height:28px;border:0;padding:0}#grip::before{content:"";display:block;width:40px;height:4px;background:#a9aca6;margin:auto}nav{grid-template-columns:repeat(3,1fr)}#hide,#show{display:none!important}.closed #side{display:block}
+ #cams{bottom:calc(44dvh + 10px)}.peek #cams{bottom:160px}.tall #cams{display:none}section{padding-top:12px}#north,#scale,#full{display:none}}
+@media(max-width:360px){#top h1{padding-inline:10px}#top a{padding-inline:8px}}
+</style>
+<style>#view{font:12px Overpass,Arial,sans-serif}#places{position:fixed;left:12px;bottom:34px;right:12px;display:flex;gap:4px;overflow-x:auto;padding:2px}#places button{flex:none;border:0;box-shadow:0 1px 3px #0004}#places [aria-pressed=true]{background:var(--ink);color:#fff}
+#info{position:fixed;left:12px;bottom:88px;background:#fff;box-shadow:0 1px 3px #0004;padding:9px 12px 6px;max-width:min(340px,calc(100vw - 24px));font-size:14px}#info[hidden]{display:none}.maplibregl-ctrl-top-right{top:2px}@media(max-width:760px){.maplibregl-ctrl-top-right{top:62px}}</style></head><body>
+<div id="view"><div id="msg">Loading the map…</div></div>
+<header id="top"><h1>Kinga</h1><a href="kinga.html">City</a><a href="kinga-village.html">Village</a><a href="kinga-map.html" aria-current="page">Real map</a><p>Live OpenStreetMap data. Viewing and measuring only: no security analysis runs on real places.</p></header>
+<div id="info" hidden aria-live="polite"></div>
+<div id="places"></div>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>{
+const $=i=>document.getElementById(i),P=[['Johannesburg',28.0436,-26.2041,15.4],['Harare',31.0492,-17.8290,15.4],['Cape Town',18.4232,-33.9215,15.3],['Pretoria',28.1881,-25.7461,15.4],['Bulawayo',28.5833,-20.1530,15.3],['Durban',31.0246,-29.8579,15.3]];
+let map,pts=[],on=false;
+const km=()=>{let d=0;for(let i=1;i<pts.length;i++)d+=new maplibregl.LngLat(...pts[i-1]).distanceTo(new maplibregl.LngLat(...pts[i]));return d};
+const show=()=>{map.getSource('m')?.setData({type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:pts.length>1?pts:[]}},...pts.map(c=>({type:'Feature',properties:{},geometry:{type:'Point',coordinates:c}}))]});
+  const d=km();$('info').hidden=!on;$('info').textContent=pts.length<2?'Tap points along a road to measure it.':(d<1000?Math.round(d)+' m':(d/1000).toFixed(2)+' km')+', about '+Math.max(1,Math.round(d/1000/35*60))+' min at 35 km/h'};
+$('places').innerHTML='<button id="measure" aria-pressed="false">Measure</button><button id="undo" hidden>Undo point</button>'+P.map((p,i)=>`<button data-p="${i}" aria-pressed="${!i}">${p[0]}</button>`).join('');
+const go=(i,fly)=>{const p=P[i],o={center:[p[1],p[2]],zoom:p[3],pitch:62,bearing:-24};fly?map.flyTo({...o,duration:matchMedia('(prefers-reduced-motion:reduce)').matches?0:2600}):map.jumpTo(o);document.querySelectorAll('[data-p]').forEach((b,k)=>b.setAttribute('aria-pressed',k===i))};
+try{
+  map=new maplibregl.Map({container:'view',style:'https://tiles.openfreemap.org/styles/liberty',center:[P[0][1],P[0][2]],zoom:P[0][3],pitch:62,bearing:-24,maxPitch:75,antialias:true});
+  map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'top-right');map.addControl(new maplibregl.FullscreenControl(),'top-right');map.addControl(new maplibregl.ScaleControl(),'bottom-left');
+  map.on('load',()=>{$('msg')?.remove();
+    for(const l of map.getStyle().layers)if(l.type==='fill-extrusion'){const h=['coalesce',['get','render_height'],6];map.setPaintProperty(l.id,'fill-extrusion-color',['interpolate',['linear'],h,4,'#d8cfbf',15,'#cbbfac',40,'#b9b3aa',100,'#9fa6aa',200,'#8b979f']);map.setPaintProperty(l.id,'fill-extrusion-opacity',.96);map.setPaintProperty(l.id,'fill-extrusion-vertical-gradient',true)}
+    map.setLight({anchor:'map',position:[1.4,215,38],color:'#fff1da',intensity:.42});
+    map.addSource('m',{type:'geojson',data:{type:'FeatureCollection',features:[]}});map.addLayer({id:'ml',type:'line',source:'m',filter:['==','$type','LineString'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#1d5fa6','line-width':5}});map.addLayer({id:'mp',type:'circle',source:'m',filter:['==','$type','Point'],paint:{'circle-radius':6,'circle-color':'#fff','circle-stroke-color':'#1d5fa6','circle-stroke-width':3}})});
+  map.on('click',e=>{if(on){pts.push([e.lngLat.lng,e.lngLat.lat]);show()}});
+  $('places').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.p)return go(+b.dataset.p,1);if(b.id==='undo')pts.pop();else{on=!on;pts=[];b.setAttribute('aria-pressed',on);$('undo').hidden=!on;map.getCanvas().style.cursor=on?'crosshair':''}show()};
+}catch(e){console.error(e);const m=$('msg');if(m)m.textContent='The map could not start in this browser.'}
+}</script></body></html>
