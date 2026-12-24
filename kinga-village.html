@@ -41,9 +41,9 @@ section{padding:18px 18px 28px;display:grid;gap:18px}section[hidden]{display:non
 #brief{display:grid;gap:18px}#brief ul{padding-left:18px;display:grid;gap:4px}#brief li::marker{color:#60a5fa}.hide{border-top:1px solid var(--line);padding-top:10px;color:var(--soft);font-size:14px}
 #log{list-style:none;font-size:14px}#log li{display:grid;grid-template-columns:52px 1fr}select{width:100%}
 #grip{display:none}
-@media(max-width:760px){#side{left:0;right:0;bottom:0;top:auto;width:auto;height:44vh;height:44dvh;border-radius:22px 22px 0 0;padding-bottom:env(safe-area-inset-bottom)}.tall #side{height:80vh;height:80dvh}.peek #side{height:226px;overflow:hidden}
+@media(max-width:760px){#side{left:0;right:0;bottom:0;top:auto;width:auto;height:44vh;height:44dvh;border-radius:22px 22px 0 0;padding-bottom:env(safe-area-inset-bottom)}.tall #side{height:80vh;height:80dvh}.peek #side{height:286px;overflow:hidden}
  #grip{display:block;width:100%;min-height:26px;border:0;padding:0}#grip::before{content:"";display:block;width:42px;height:4px;border-radius:2px;background:#64748b;margin:auto}nav{grid-template-columns:repeat(3,1fr);padding-top:0}#hide,#show{display:none!important}.closed #side{display:block}
- #cams{bottom:calc(44dvh + 10px)}.peek #cams{bottom:236px}.tall #cams{display:none}section{padding-top:14px}#north,#scale,#full{display:none}#top{left:10px;top:10px;max-width:calc(100vw - 20px)}}
+ #cams{bottom:calc(44dvh + 10px)}.peek #cams{bottom:296px}.tall #cams{display:none}section{padding-top:14px}#north,#scale,#full{display:none}#top{left:10px;top:10px;max-width:calc(100vw - 20px)}}
 @media(max-width:380px){#top{padding-left:10px}#top h1{margin-right:6px}#top a{padding-inline:10px}#top svg{margin-right:7px}}
 </style></head><body class="peek">
 <div id="view"><div id="msg">Loading the 3D view…</div><div id="tags"></div></div>
@@ -52,6 +52,7 @@ section{padding:18px 18px 28px;display:grid;gap:18px}section[hidden]{display:non
 <button id="show">Show panel</button>
 <div id="side"><button id="grip" aria-label="Resize panel"></button>
 <nav role="tablist"><button role="tab" id="t-venue" aria-selected="true">Venue</button><button role="tab" id="t-route" aria-selected="false">Way in</button><button role="tab" id="t-brief" aria-selected="false">Briefing</button><button id="hide">Hide</button></nav>
+<div id="evbar"><div><b id="evn"></b><span id="evs"></span></div><button id="ev-edit">Edit</button><button class="main" id="ev-check">Check plan</button></div>
 <section id="p-venue">
 <div class="big" id="score"><b id="gap">–</b><div><h2 id="gapt">Checking the land</h2><p class="soft" id="gaps"></p></div></div>
 <div class="row"><button class="main" id="auto">Suggest patrols</button><button id="clear">Clear patrols</button></div>
@@ -75,11 +76,32 @@ section{padding:18px 18px 28px;display:grid;gap:18px}section[hidden]{display:non
 <section id="p-brief" hidden>
 <div class="opts"><label class="opts" for="role">Briefing for<select id="role"><option value="lead">Team leader</option><option value="venue">Patrols</option><option value="route">Motorcade</option><option value="med">Medical</option><option value="com">Community liaison</option></select></label></div>
 <div id="brief"></div>
-<div class="row"><button class="main" id="copy">Copy briefing</button></div>
+<div class="row"><button class="main" id="prt">Print or save as PDF</button><button id="prtall">Print every team</button><button id="copy">Copy text</button></div>
 <div id="liab"><h3>Community liaison checklist</h3><div id="lia"></div></div>
 <div class="opts"><h3>Activity log</h3><p class="soft">Every change and every briefing opened in this session. A live system would tie each entry to a named login.</p><ol id="log"></ol></div>
 </section>
 </div>
+<style>
+#evbar{display:flex;gap:8px;align-items:center;padding:10px 18px;border-bottom:1px solid var(--line)}#evbar div{flex:1}#evbar b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 15px/1.3 var(--head)}#evbar span{font-size:13px;color:var(--soft)}#evbar button{flex:none;font-size:14px;padding:8px 14px}
+dialog{border:1px solid var(--line);border-radius:22px;background:#0f172a;color:var(--ink);padding:0;width:min(520px,calc(100vw - 24px));max-height:min(88vh,760px);overflow-y:auto;box-shadow:0 20px 60px #0f172a}dialog::backdrop{background:#0f172ab3}
+dialog form,dialog>div{padding:22px;display:grid;gap:16px}dialog h2{font-size:24px}dialog label.f{display:grid;gap:5px;font-size:14px;color:var(--soft)}dialog input{font:inherit;font-size:16px;color:var(--ink);min-height:46px;width:100%;border-radius:12px;border:1px solid #ffffff38;background:#1e293b;padding:8px 14px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}#finds{list-style:none;display:grid;gap:10px}#finds li{background:#1e293b;border-radius:16px;padding:13px 16px;display:grid;gap:4px}#finds b{font-weight:600}#finds small{font-size:13px;font-weight:600;color:#93c5fd}#finds .fix small{color:var(--red)}#finds button{justify-self:start;margin-top:4px;font-size:14px}
+#passed{padding-left:18px;font-size:14px;color:var(--soft);display:grid;gap:3px}#print{display:none}
+@media print{@page{size:A4;margin:14mm}html,body{height:auto!important;overflow:visible!important;background:#fff!important;color:#0f172a}body>*:not(#print){display:none!important}#print{display:block;color-scheme:light;font:11pt/1.45 Inter,Arial,sans-serif;color:#0f172a}
+ #print article{break-after:page}#print article:last-child{break-after:auto}#print header{display:flex;align-items:center;gap:10px;border-bottom:2px solid #0f172a;padding-bottom:8px}#print header svg{width:34px;height:34px;print-color-adjust:exact;-webkit-print-color-adjust:exact}#print header p{margin-left:auto;font-weight:600}
+ #print h1{font:600 21pt/1.15 "Space Grotesk",Arial,sans-serif;margin:14px 0 2px}#print h2{font:600 13pt/1.3 "Space Grotesk",Arial,sans-serif;margin:14px 0 4px;break-after:avoid}#print ul{padding-left:18px}#print li{margin:2px 0;break-inside:avoid}#print img{width:100%;margin-top:10px;border-radius:6px;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ #print .sign{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin-top:26px;break-inside:avoid}#print .sign span{border-top:1px solid #0f172a;padding-top:4px;font-size:10pt}#print footer{margin-top:14px;font-size:10pt;color:#475569}}
+</style>
+<dialog id="edit" aria-labelledby="edh"><form id="edf"><h2 id="edh">Edit event</h2>
+<label class="f">Event name<input id="e-name" maxlength="60" required></label>
+<div class="two"><label class="f">Date<input id="e-date" type="date"></label><label class="f">Speech starts<input id="e-start" type="time" required></label></div>
+<div class="two"><label class="f">Expected crowd<input id="e-crowd" type="number" inputmode="numeric" min="0" max="200000" step="1" required></label><label class="f">Patrols available<input id="e-max" type="number" inputmode="numeric" min="1" max="40" step="1" required></label></div>
+<label class="f">How far each one can watch, in metres<input id="e-watch" type="number" inputmode="numeric" min="50" max="400" step="1" required></label>
+<p class="soft">Saved only in this browser. Use made-up details: this is a public demo, not a secure system.</p>
+<div class="row"><button class="main" id="e-save">Save event</button><button type="button" id="e-reset">Reset</button><button type="button" id="e-close">Cancel</button></div></form></dialog>
+<dialog id="check" aria-labelledby="chh"><div><h2 id="chh"></h2><ul id="finds"></ul><div><h3>Already covered</h3><ul id="passed"></ul></div>
+<p class="soft">Fixed rules, not AI. A clear list doesn’t mean the event is safe; a protection professional still has to review it.</p><div class="row"><button class="main" id="c-close">Close</button></div></div></dialog>
+<div id="print"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>{
 const $=i=>document.getElementById(i),T=window.THREE;
@@ -118,9 +140,13 @@ YARDS.forEach(([x,z])=>{const n=3+Math.floor(rnd()*3),a0=rnd()*6;for(let k=0;k<n
 for(const[x,z,w]of[[100,-24,58],[186,-24,58],[143,-62,64]])put('class',x,z,w,9,5);
 for(let k=0;k<6;k++)put('shop',-272+k*19,166,18,12,5.4,{k});put('clinic',-90,150,32,13,5);put('chapel',540,196,12,24,8);put('tank',34,8,4,4,11);
 const SOLID=B.map((b,i)=>({x:b.x,z:b.z,w:b.w,d:b.d,y0:b.y-1,h:b.y+b.h*.85,o:i})).filter((_,i)=>!/kraal|store|tank/.test(B[i].t));
-/* ---------- state ---------- */
-let S={tab:'venue',stage:0,maize:true,screens:false,posts:[],pick:-1,night:false,route:0,rain:false,herd:false,cloud:false,role:'lead',liaison:[0,1],log:[]};
-const RANGE=1000,WATCH=210,MAX=8,CS=40,HA=CS*CS/1e4;
+const DEF={name:'Community rally',date:'',start:'11:00',crowd:5000,max:8,watch:210},EVKEY='kinga-event-village';
+const cleanEv=e=>{const n=(v,a,b,d)=>{v=Math.round(+v);return v>=a&&v<=b?v:d};return{name:String(e.name||DEF.name).slice(0,60),date:/^\d{4}-\d\d-\d\d$/.test(e.date)?e.date:'',start:/^\d\d:\d\d$/.test(e.start)?e.start:DEF.start,crowd:n(e.crowd,0,200000,DEF.crowd),max:n(e.max,1,40,DEF.max),watch:n(e.watch,50,400,DEF.watch)}};
+const savedEv=()=>{try{return cleanEv(JSON.parse(localStorage.getItem(EVKEY))||DEF)}catch{return{...DEF}}};
+const clock=m=>{const[h,k]=S.ev.start.split(':').map(Number),t=(h*60+k+m+2880)%1440;return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')};
+
+let S={tab:'venue',stage:0,maize:true,screens:false,posts:[],pick:-1,night:false,ev:savedEv(),route:0,rain:false,herd:false,cloud:false,role:'lead',liaison:[0,1],log:[]};
+const RANGE=1000,CS=40,HA=CS*CS/1e4;
 const log=t=>{const d=new Date();S.log.unshift([String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),t]);S.log.length=Math.min(S.log.length,12)};
 /* ---------- ground cells and sightlines ---------- */
 const CELL=[],NC=60,inF=(x,z)=>FIELDS.some(f=>Math.abs(f.x-x)<f.w/2&&Math.abs(f.z-z)<f.d/2);
@@ -140,8 +166,8 @@ const clear=(s,c,W)=>{const e=[s.x,ht(s.x,s.z)+3.2,s.z],p=[c.x,c.y+1.7,c.z],L=Ma
 const memo={};
 const views=(si,scr)=>memo[si+'-'+scr+'-'+S.maize]??=(()=>{const s=STAGES[si],W=(scr?walls(s):[]).concat(SOLID.filter(o=>Math.hypot(o.x-s.x,o.z-s.z)<RANGE)),out=[];
   CELL.forEach((c,i)=>{const d=Math.hypot(c.x-s.x,c.z-s.z);if(d<70||d>RANGE||kind(c,s)<0)return;if(clear(s,c,W))out.push(i)});return out})();
-const watched=(i,posts=S.posts)=>posts.some(p=>Math.hypot(CELL[p].x-CELL[i].x,CELL[p].z-CELL[i].z)<=WATCH);
-const suggest=()=>{const v=views(S.stage,S.screens),posts=[];let left=v.slice();while(left.length&&posts.length<MAX){let best=-1,n=0;for(const c of v){const k=left.filter(i=>watched(i,[c])).length;if(k>n){n=k;best=c}}posts.push(best);left=left.filter(i=>!watched(i,[best]))}return posts};
+const watched=(i,posts=S.posts)=>posts.some(p=>Math.hypot(CELL[p].x-CELL[i].x,CELL[p].z-CELL[i].z)<=S.ev.watch);
+const suggest=()=>{const v=views(S.stage,S.screens),posts=[];let left=v.slice();while(left.length&&posts.length<S.ev.max){let best=-1,n=0;for(const c of v){const k=left.filter(i=>watched(i,[c])).length;if(k>n){n=k;best=c}}posts.push(best);left=left.filter(i=>!watched(i,[best]))}return posts};
 /* ---------- routes and evacuation ---------- */
 const len=r=>r.p.slice(1).reduce((a,q,i)=>a+Math.hypot(q[0]-r.p[i][0],q[1]-r.p[i][1]),0);
 const rate=(r,i)=>{const km=len(r)/1000,w=[];let shut='';
@@ -162,14 +188,14 @@ const LIAISON=['Headman: agree the date, route and seating','School head: close 
 function venue(){
   const v=views(S.stage,S.screens),s=STAGES[S.stage],open=v.filter(i=>!watched(i)).length;
   $('gap').textContent=ha(open);$('score').classList.toggle('ok',!ha(open));$('gapt').textContent='hectares with cover and a view of the stage, unwatched';
-  $('gaps').textContent=ha(v.length)+' ha in total within 1 km. '+teams(S.posts.length)+' posted, '+MAX+' available.';
+  $('gaps').textContent=ha(v.length)+' ha in total within 1 km. '+teams(S.posts.length)+' posted, '+S.ev.max+' available.';
   $('stages').innerHTML=STAGES.map((s,i)=>`<button data-s="${i}" aria-pressed="${i===S.stage}"><b>${s.n}</b><b>${ha(views(i,S.screens).length)} ha</b><small>${s.d}</small></button>`).join('');
   $('screens').checked=S.screens;$('maize').checked=S.maize;$('clear').disabled=!S.posts.length;
   const c=KIND.map((_,k)=>{const a=v.filter(i=>kind(CELL[i],s)===k);return[a.length,a.filter(i=>watched(i)).length]}),m=Math.max(1,...c.map(x=>x[0]));
   $('secs').innerHTML=c.map(([a,w],k)=>`<div class="sec"><span>${KIND[k]}</span><div class="bar"><i class="r" style="width:${(a-w)/m*100}%"></i><i class="t" style="width:${w/m*100}%"></i></div><span>${ha(w)} of ${ha(a)} ha</span></div>`).join('');
   const p=S.pick;if(p<0)$('pick').innerHTML='<p>Tap anywhere on the land to check it or send a patrol there.</p>';
   else{const b=CELL[p],has=S.posts.includes(p),sees=v.includes(p),k=kind(b,s),up=Math.round(b.y-ht(s.x,s.z));
-    $('pick').innerHTML=`<h3>${has?'Patrol based here':sees?KIND[k]+(watched(p)?', watched':', unwatched'):k<0?'Open ground, nothing to hide behind':'No clear view of the podium'}</h3><p class="soft">${far(p)} m ${DIR[dir(p)].toLowerCase()} of the stage, ${Math.abs(up)<2?'level with it':Math.abs(up)+' m '+(up>0?'above':'below')+' it'}</p><div><button id="post" ${!has&&S.posts.length>=MAX?'disabled':''}>${has?'Remove patrol':S.posts.length>=MAX?'All patrols sent':'Send a patrol'}</button></div>`;
+    $('pick').innerHTML=`<h3>${has?'Patrol based here':sees?KIND[k]+(watched(p)?', watched':', unwatched'):k<0?'Open ground, nothing to hide behind':'No clear view of the podium'}</h3><p class="soft">${far(p)} m ${DIR[dir(p)].toLowerCase()} of the stage, ${Math.abs(up)<2?'level with it':Math.abs(up)+' m '+(up>0?'above':'below')+' it'}</p><div><button id="post" ${!has&&S.posts.length>=S.ev.max?'disabled':''}>${has?'Remove patrol':S.posts.length>=S.ev.max?'All patrols sent':'Send a patrol'}</button></div>`;
     $('post').onclick=()=>{S.posts=has?S.posts.filter(x=>x!==p):[...S.posts,p];log(has?'Patrol removed':'Patrol sent');draw()}}
 }
 function route(){
@@ -190,15 +216,31 @@ function parts(){
   const M=['Medical',['First aid at the village clinic, open all day',`Hospital 64 km away: ${hm(e.road)} by road, ${e.air?hm(e.air)+' by air':'helicopter grounded'}`,'Landing site marked, watered against dust and kept clear of cattle']];
   const C=['Communications',['Radio is the main channel. Phone signal is patchy and drops behind the ridge','Relay radio on the high ground north of the school','Maps and this plan saved offline on every team device']];
   const L=['Community liaison',LIAISON.map((x,i)=>(S.liaison.includes(i)?'Done. ':'To do. ')+x)];
-  const t=['Running order',['05:30 Patrols walk the fields and high ground','07:00 Road check complete, radio test','08:30 Entry points open, water and shade ready','10:30 Leader arrives','11:00 Address begins','11:40 Departure']];
+  const t=['Running order',[[-330,'Patrols walk the fields and high ground'],[-240,'Road check complete, radio test'],[-150,'Entry points open, water and shade ready'],[-30,'Leader arrives'],[0,'Address begins'],[40,'Departure']].map(x=>clock(x[0])+' '+x[1])];
   return{lead:[t,P,Q,M,C,L],venue:[t,P,C],route:[t,Q,C],med:[t,M,C],com:[t,L]}[S.role]}
 function brief(){
   $('role').value=S.role;const hid={venue:'The way in, medical plan and liaison notes are hidden from patrols.',route:'Patrol positions, medical plan and liaison notes are hidden from the motorcade.',med:'Patrol positions and the way in are hidden from medical.',com:'Patrol positions, the way in and the medical plan are hidden from community liaison.'}[S.role];
   $('brief').innerHTML=parts().map(([h,l])=>`<div><h3>${h}</h3><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('')+(hid?`<p class="hide">${hid}</p>`:'');
   $('lia').innerHTML=LIAISON.map((x,i)=>`<label class="sw"><input type="checkbox" id="lia-${i}" data-l="${i}" ${S.liaison.includes(i)?'checked':''}>${x}</label>`).join('');$('liab').hidden=S.role!=='lead'&&S.role!=='com';
   $('log').innerHTML=S.log.map(l=>`<li><span class="soft">${l[0]}</span><span>${l[1]}</span></li>`).join('')||'<li><span></span><span>Nothing yet</span></li>'}
+const HOLD=[9000,3500,4500];
+function findings(){const f=[],add=(s,t,d,go)=>f.push({s,t,d,go}),v=views(S.stage,S.screens),open=ha(v.filter(i=>!watched(i)).length),k=ranked(),all=ROUTES.map(rate),r=ROUTES[S.route],e=evac(),h=+S.ev.start.slice(0,2),todo=LIAISON.filter((_,i)=>!S.liaison.includes(i));
+  if(open)add('fix',open+' hectares with cover and a view of the stage, unwatched','Send more patrols, move the stage or add screens.',['venue','Go to patrols']);else add('ok','All ground with cover and a view is watched');
+  if(S.posts.length>S.ev.max)add('fix',S.posts.length+' patrols sent but only '+S.ev.max+' available','Remove '+(S.posts.length-S.ev.max)+' or find more people.',['venue','Go to patrols']);else add('ok','Enough patrols for the posts chosen');
+  if(!S.screens){const a=ha(v.length),n=ha(views(S.stage,true).length);if(n<a)add('check','Screens would cut the ground to watch from '+a+' to '+n+' hectares','You have not added them yet.',['venue','Add screens',()=>{S.screens=true;log('Screens added')}])}else add('ok','Stage screens are in place');
+  if(k.length<2)add('fix','Only one way in and out','If the '+r.n.toLowerCase()+' is blocked there is no safe alternate.',['route','See the ways in']);else add('ok','An alternate way in is ready');
+  if(k[0].i!==S.route)add('check',ROUTES[k[0].i].n+' scores safer than '+r.n.toLowerCase(),'Risk '+k[0].total+' against '+all[S.route].total+' on the demo scale.',['route','Compare']);else add('ok','You are using the lowest-risk way in');
+  if(S.route===2&&!S.cloud)add('check','Low cloud would ground the helicopter','Keep vehicles and drivers ready on the dirt road.',['route','See the ways in']);
+  if(S.route===0&&!S.rain)add('check','Heavy rain would flood the river drift','Check river levels the day before and that morning.',['route','See the ways in']);
+  if(!e.air)add('fix','Hospital is '+hm(e.road)+' away and the helicopter is grounded','Bring a surgical team or postpone.',['route','See medical times']);else if(e.road>60)add('check','The helicopter is the only way to reach hospital within the hour','By road it takes '+hm(e.road)+'.',['route','See medical times']);
+  if(todo.length)add('fix',todo.length+(todo.length===1?' community task':' community tasks')+' not done',todo.map(x=>x.split(':')[0]).join(', ')+'.',['brief','Open the checklist',()=>{S.role='lead'}]);else add('ok','Community liaison is complete');
+  if(S.maize)add('check','Maize is standing and can hide a person','Walk the field edges at first light, or ask if fields can be cut early.',['venue','See the fields']);
+  if(S.ev.crowd>HOLD[S.stage])add('fix','Crowd of '+S.ev.crowd.toLocaleString('en-GB')+' is above the '+HOLD[S.stage].toLocaleString('en-GB')+' set for this stage position','Demo limit. Move the stage or cap entry.',['venue','Change the stage']);else add('ok','Crowd fits the demo limit for this stage position');
+  if(h>=16||h<7)add('check','Part of this event is in the dark','There is no street lighting. Plan lights, and check what patrols can see.');
+  if(!S.ev.date)add('check','No date set','Season, moonlight and market days cannot be checked without one.');else add('ok','Date is set');
+  return f}
 /* ---------- 3D ---------- */
-let refresh=()=>{},paint=()=>{},goCam=()=>{},startDrive=()=>{},stopDrive=()=>{};
+let snap=()=>'',refresh=()=>{},paint=()=>{},goCam=()=>{},startDrive=()=>{},stopDrive=()=>{};
 function draw(){for(const t of['venue','route','brief']){$('p-'+t).hidden=S.tab!==t;$('t-'+t).setAttribute('aria-selected',S.tab===t)}venue();route();brief();paint()}
 function init3d(){
   const box=$('view'),ren=new T.WebGLRenderer({antialias:true});
@@ -363,7 +405,7 @@ function init3d(){
     if(isV){const v=views(S.stage,S.screens),Z=[[],[]],pts=[];v.forEach((i,k)=>{const c=CELL[i],w=watched(i)?1:0;Z[w].push(...drape(c.x,c.z,CS-3,CS-3,c.f&&S.maize?3.2:1.3));if(!w&&k%3===0)pts.push(s.x,gy+3.2,s.z,c.x,c.y+1.7,c.z)});
       Z.forEach((q,w)=>{if(q.length)dyn.add(new T.Mesh(geo(q),zone[w]))});if(!eye&&pts.length)dyn.add(new T.LineSegments(geo(pts),lineM));
       const ring=(x,z,r,n)=>{const p=[];for(let k=0;k<=n;k++){const a=k/n*6.2832,X=x+Math.cos(a)*r,Z2=z+Math.sin(a)*r;p.push(X,ht(X,Z2)+3,Z2)}dyn.add(new T.Line(geo(p),ringM))};ring(s.x,s.z,RANGE,200);
-      S.posts.forEach(p=>{const c=CELL[p],o=new T.Mesh(new T.ConeGeometry(9,24,4),M.post);o.rotation.x=Math.PI;o.position.set(c.x,c.y+24,c.z);dyn.add(o);ring(c.x,c.z,WATCH,70)});
+      S.posts.forEach(p=>{const c=CELL[p],o=new T.Mesh(new T.ConeGeometry(9,24,4),M.post);o.rotation.x=Math.PI;o.position.set(c.x,c.y+24,c.z);dyn.add(o);ring(c.x,c.z,S.ev.watch,70)});
       if(S.pick>=0){const c=CELL[S.pick],p=[];for(const[a,b]of[[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]]){const X=c.x+a*CS/2,Z2=c.z+b*CS/2;p.push(X,ht(X,Z2)+4.5,Z2)}dyn.add(new T.Line(geo(p),new T.LineBasicMaterial({color:lin(C.car)})))}}
     const showR=S.tab==='route'||(S.tab==='brief'&&S.role==='route');
     if(showR)ROUTES.forEach((r,i)=>{if(S.tab==='brief'&&i!==S.route)return;const on=i===S.route,p=dense(r.p);dyn.add(new T.Mesh(geo(ribbon(p,on?16:8,r.air?airY:(x,z)=>ht(x,z)+(on?2.6:1.8))),rM[on?0:1]))});
@@ -395,6 +437,10 @@ function init3d(){
   cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.001))},{passive:false});
   $('zin').onclick=()=>zoom(.8);$('zout').onclick=()=>zoom(1.25);
   refresh=()=>frame();
+  snap=()=>{goCam(false);paint();render();const W=1400,H=720;cm.clearViewOffset();cm.aspect=W/H;cm.updateProjectionMatrix();ren.setPixelRatio(1);ren.setSize(W,H,false);ren.render(sc,cm);
+    const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.drawImage(cv,0,0,W,H);g.font='600 20px Inter,Arial,sans-serif';g.textBaseline='middle';
+    for(const[el,x,y,z]of tags){const v=new T.Vector3(x,y,z).project(cm);if(v.z>1||Math.abs(v.x)>1||Math.abs(v.y)>1)continue;const w=g.measureText(el.textContent).width+22,X=Math.max(4,Math.min(W-w-4,(v.x+1)/2*W-w/2)),Y=(1-v.y)/2*H-34;g.fillStyle=el.className?'#d43c24':'#0f172a';g.fillRect(X,Y,w,32);g.fillStyle='#fff';g.fillText(el.textContent,X+11,Y+17)}
+    ren.setPixelRatio(Math.min(devicePixelRatio,2));size();return c.toDataURL('image/jpeg',.86)};
   const size=()=>{const w=box.clientWidth,h=box.clientHeight;if(!w||!h)return;ren.setSize(w,h,false);cm.aspect=w/h;frame()};
   const ro=new ResizeObserver(size);ro.observe(box);size();
 }
@@ -416,11 +462,30 @@ const sheet=n=>{bd.remove('peek','tall');if(n)bd.add(n);refresh()};$('grip').onc
 {let y0=null;const g=$('grip');g.onpointerdown=e=>{y0=e.clientY;g.setPointerCapture(e.pointerId)};g.onpointerup=e=>{const d=e.clientY-y0;if(Math.abs(d)>24){g.dataset.d=1;sheet(d<0?(bd.contains('peek')?'':'tall'):(bd.contains('tall')?'':'peek'))}};g.addEventListener('click',e=>{if(g.dataset.d){delete g.dataset.d;e.stopImmediatePropagation()}},true)}
 for(const t of['venue','route','brief'])$('t-'+t).addEventListener('click',()=>{if(phone()&&bd.contains('peek'))sheet('')});
 if(!document.documentElement.requestFullscreen)$('full').hidden=true;$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{});document.onfullscreenchange=()=>$('full').textContent=document.fullscreenElement?'Exit full screen':'Full screen';
+/* event editor, plan check and printed briefings */
+const evbar=()=>{const e=S.ev;$('evn').textContent=e.name;$('evs').textContent=(e.date?new Date(e.date+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})+', ':'')+e.start+', crowd '+e.crowd.toLocaleString('en-GB')};
+const fill=e=>{for(const k in e)$('e-'+k).value=e[k]};
+$('ev-edit').onclick=()=>{fill(S.ev);$('edit').showModal()};$('e-close').onclick=()=>$('edit').close();$('e-reset').onclick=()=>fill(DEF);
+$('edf').onsubmit=e=>{e.preventDefault();S.ev=cleanEv({name:$('e-name').value,date:$('e-date').value,start:$('e-start').value,crowd:$('e-crowd').value,max:$('e-max').value,watch:$('e-watch').value});try{localStorage.setItem(EVKEY,JSON.stringify(S.ev))}catch{}log('Event details changed');$('edit').close();evbar();draw()};
+const runCheck=()=>{const f=findings(),bad=f.filter(x=>x.s!=='ok').sort((a,b)=>(b.s==='fix')-(a.s==='fix')),ok=f.filter(x=>x.s==='ok');
+  $('chh').textContent=bad.length?bad.length+(bad.length===1?' thing':' things')+' to look at':'Nothing missed by these rules';
+  $('finds').replaceChildren(...bad.map(x=>{const li=document.createElement('li'),t=document.createElement('small'),b=document.createElement('b'),p=document.createElement('p');li.className=x.s;t.textContent=x.s==='fix'?'Fix before the event':'Worth checking';b.textContent=x.t;p.textContent=x.d;p.className='soft';li.append(t,b,p);
+    if(x.go){const g=document.createElement('button');g.textContent=x.go[1];g.onclick=()=>{$('check').close();x.go[2]?.();if(S.tab!==x.go[0])tab(x.go[0]);else draw();if(phone()&&bd.contains('peek'))sheet('')};li.append(g)}return li}));
+  $('passed').replaceChildren(...ok.map(x=>{const li=document.createElement('li');li.textContent=x.t;return li}));$('passed').parentNode.hidden=!ok.length};
+$('ev-check').onclick=()=>{runCheck();log('Plan checked');brief();$('check').showModal()};$('c-close').onclick=()=>$('check').close();
+for(const d of['edit','check'])$(d).addEventListener('click',e=>{if(e.target===$(d))$(d).close()});
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const printFor=async roles=>{stopDrive();const keep={tab:S.tab,role:S.role,pick:S.pick,night:S.night},e=S.ev,open=findings().filter(x=>x.s==='fix');S.pick=-1;S.night=false;
+  const when=(e.date?new Date(e.date+'T12:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+', ':'')+'speech at '+e.start;
+  $('print').innerHTML=roles.map(r=>{S.role=r;S.tab=r==='route'?'route':'brief';const name=[...$('role').options].find(o=>o.value===r).text,img=['lead','venue','route'].includes(r)?snap():'';S.tab='brief';
+    return`<article><header>${document.querySelector('#top svg').outerHTML}<b>Kinga</b><p>${esc(name)} briefing</p></header><h1>${esc(e.name)}</h1><p>${esc(when)}. Expected crowd ${e.crowd.toLocaleString('en-GB')}.</p>${img?`<img src="${img}" alt="Plan view">`:''}${r==='lead'&&open.length?`<h2>Still to fix</h2><ul>${open.map(x=>`<li>${esc(x.t)}</li>`).join('')}</ul>`:''}${parts().map(([h,l])=>`<h2>${esc(h)}</h2><ul>${l.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`).join('')}<div class="sign"><span>Read by</span><span>Signature</span><span>Time</span></div><footer>Demo using invented places and data. Not for a real event. Printed ${new Date().toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'})}.</footer></article>`}).join('');
+  Object.assign(S,keep);log(roles.length>1?'All briefings printed':'Briefing printed: '+$('role').selectedOptions[0].text);draw();goCam(false);await Promise.all([...$('print').querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));window.print()};
+$('prt').onclick=()=>printFor([S.role]);$('prtall').onclick=()=>printFor([...$('role').options].map(o=>o.value));evbar();
 
 $('lia').onchange=e=>{const i=+e.target.dataset.l;S.liaison=e.target.checked?[...S.liaison,i]:S.liaison.filter(x=>x!==i);log((e.target.checked?'Liaison done: ':'Liaison reopened: ')+LIAISON[i].split(':')[0]);draw();$('lia-'+i).focus()};
 $('role').onchange=e=>{S.role=e.target.value;log('Briefing opened: '+e.target.selectedOptions[0].text);draw()};
-$('copy').onclick=async()=>{const t='Kinga village demo briefing (invented data)\n\n'+parts().map(([h,l])=>h+'\n'+l.map(x=>'- '+x).join('\n')).join('\n\n');
-  try{await navigator.clipboard.writeText(t);$('copy').textContent='Copied';log('Briefing copied');brief()}catch{$('copy').textContent='Copy was blocked'}setTimeout(()=>$('copy').textContent='Copy briefing',1800)};
+$('copy').onclick=async()=>{const t=S.ev.name+'\nKinga village demo briefing (invented data)\n\n'+parts().map(([h,l])=>h+'\n'+l.map(x=>'- '+x).join('\n')).join('\n\n');
+  try{await navigator.clipboard.writeText(t);$('copy').textContent='Copied';log('Briefing copied');brief()}catch{$('copy').textContent='Copy was blocked'}setTimeout(()=>$('copy').textContent='Copy text',1800)};
 $('cam-city').onclick=()=>{goCam(false);paint()};$('cam-eye').onclick=()=>{stopDrive();if(S.tab!=='venue'){S.tab='venue';draw()}goCam(true);paint()};
 S.route=ranked()[0].i;S.posts=suggest().slice(0,3);
 try{if(!T)throw 0;init3d()}catch(e){console.error(e);const m=$('msg');if(m)m.textContent='The 3D view could not start in this browser. The planning panels still work.'}
